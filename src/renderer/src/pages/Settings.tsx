@@ -1,0 +1,218 @@
+import { useEffect, useState } from 'react';
+import { api, bridge, Candidate, useLive } from '../api';
+import { useAction, useToast } from '../components';
+
+type McpInfo = {
+  command: string;
+  args: string[];
+  serverExists: boolean;
+  dbPath: string;
+  dataDir: string;
+  claudeCode: string;
+  desktopConfig: string;
+  desktopJson: string;
+};
+
+export function Settings() {
+  const [settings] = useLive(() => api.settings(), []);
+  const [info, setInfo] = useState<McpInfo | null>(null);
+  const run = useAction();
+  const toast = useToast();
+  useEffect(() => {
+    bridge.sys('mcpInfo').then((i) => setInfo(i as McpInfo));
+  }, []);
+  if (!settings) return null;
+  const roots: string[] = JSON.parse(settings.scanRoots || '[]');
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 p-6">
+      <h1 className="text-xl font-semibold">Settings</h1>
+
+      <section className="card space-y-3 p-5">
+        <h2 className="font-semibold">Connect Claude (MCP)</h2>
+        <p className="text-sm text-dim">
+          Claude reads and updates your notes and projects through the BrainDump MCP server. The server runs on its own, so the app window does not need to be open.
+        </p>
+        {info && !info.serverExists && (
+          <div className="rounded border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-200">
+            MCP server not built yet. Run <code>npm run build</code> first.
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className="btn-primary"
+            onClick={run(async () => {
+              const f = (await bridge.sys('registerClaudeDesktop')) as string;
+              toast(`Added to ${f}. Restart Claude Desktop to load it.`);
+            })}
+          >
+            Add to Claude Desktop
+          </button>
+          <span className="text-xs text-dim">writes the "braindump" entry into claude_desktop_config.json (a .bak copy is kept)</span>
+        </div>
+        <div>
+          <div className="mb-1 text-sm text-dim">Claude Code (run once in a terminal):</div>
+          <div className="flex gap-2">
+            <code className="input block overflow-x-auto font-mono text-xs whitespace-nowrap">{info?.claudeCode}</code>
+            <button className="btn" onClick={() => info && bridge.sys('copy', info.claudeCode).then(() => toast('Copied'))}>Copy</button>
+          </div>
+        </div>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-dim">Manual JSON config</summary>
+          <pre className="input mt-2 font-mono text-xs">{info?.desktopJson}</pre>
+        </details>
+        <p className="text-xs text-dim">
+          Try: "add this idea to BrainDump", "what's the status of my projects?", "mark X as paused, I'm blocked on Y", "write the tech stack for X from this repo", or use the <b>project_checkin</b> prompt.
+        </p>
+      </section>
+
+      <ScanSection roots={roots} />
+
+      <section className="card space-y-4 p-5">
+        <h2 className="font-semibold">Auto-filing</h2>
+        <Threshold
+          k="autoThreshold"
+          label="File into a branch when similarity is at least"
+          hint="Lower files more aggressively; higher sends more to the Inbox."
+          value={settings.autoThreshold}
+        />
+        <Threshold k="clusterThreshold" label="Inbox notes count as one cluster above" hint="Used to suggest new branches." value={settings.clusterThreshold} />
+        <label className="flex items-center gap-3 text-sm">
+          <span className="w-80">Suggest a branch once a cluster has</span>
+          <input
+            type="number"
+            min={2}
+            max={10}
+            className="input w-20"
+            defaultValue={settings.clusterMin}
+            onBlur={run(async (e: React.FocusEvent<HTMLInputElement>) => { await api.setSetting('clusterMin', e.target.value); })}
+          />
+          <span className="text-dim">notes</span>
+        </label>
+      </section>
+
+      <section className="card space-y-1 p-5 text-sm">
+        <h2 className="mb-2 font-semibold">Data</h2>
+        <div className="text-dim">Everything is stored locally in one SQLite file. The embedding model also runs locally, with no API calls.</div>
+        <div className="flex items-center gap-2">
+          <code className="text-xs">{info?.dbPath}</code>
+          <button className="btn-ghost text-xs" onClick={() => info && bridge.sys('openPath', info.dataDir)}>Open folder</button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Threshold({ k, label, hint, value }: { k: string; label: string; hint: string; value: string }) {
+  const [v, setV] = useState(Number(value));
+  const run = useAction();
+  return (
+    <div className="text-sm">
+      <label className="flex items-center gap-3">
+        <span className="w-80">{label}</span>
+        <input
+          type="range"
+          min={0.3}
+          max={0.85}
+          step={0.01}
+          value={v}
+          onChange={(e) => setV(Number(e.target.value))}
+          onMouseUp={run(async () => { await api.setSetting(k, String(v)); })}
+          className="flex-1 accent-violet-500"
+        />
+        <span className="w-12 text-right font-mono">{v.toFixed(2)}</span>
+      </label>
+      <div className="ml-80 pl-3 text-xs text-dim">{hint}</div>
+    </div>
+  );
+}
+
+function ScanSection({ roots }: { roots: string[] }) {
+  const [found, setFound] = useState<Candidate[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const run = useAction();
+  const toast = useToast();
+  const saveRoots = (r: string[]) => api.setSetting('scanRoots', JSON.stringify([...new Set(r)]));
+
+  return (
+    <section className="card space-y-3 p-5">
+      <h2 className="font-semibold">Projects on this laptop</h2>
+      <p className="text-sm text-dim">
+        Pick folders where you keep code. BrainDump finds git repos and projects (package.json, pyproject, Cargo, go.mod, ...) and imports the README and tech stack. Claude can also do this: "scan my laptop and add my projects".
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {roots.map((r) => (
+          <span key={r} className="chip gap-1 text-ink">
+            {r}
+            <button className="text-dim hover:text-red-400" onClick={run(async () => { await saveRoots(roots.filter((x) => x !== r)); })}>✕</button>
+          </span>
+        ))}
+        <button
+          className="btn py-1 text-xs"
+          onClick={run(async () => {
+            const p = (await bridge.sys('pickFolder')) as string[];
+            if (p.length) await saveRoots([...roots, ...p]);
+          })}
+        >
+          + Add folder
+        </button>
+      </div>
+      <button
+        className="btn-primary"
+        disabled={!roots.length || busy}
+        onClick={run(async () => {
+          setBusy(true);
+          try {
+            const c = await api.scanFolders(roots, 4);
+            setFound(c);
+            setPicked(new Set(c.filter((x) => !x.imported).map((x) => x.path)));
+          } finally {
+            setBusy(false);
+          }
+        })}
+      >
+        {busy ? 'Scanning...' : 'Scan'}
+      </button>
+      {found && (
+        <div className="space-y-1">
+          {found.length === 0 && <div className="text-sm text-dim">No projects found.</div>}
+          {found.map((c) => (
+            <label key={c.path} className="flex items-start gap-3 rounded px-2 py-1.5 hover:bg-panel2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={picked.has(c.path)}
+                onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(c.path); else n.delete(c.path); return n; })}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{c.name}</span>
+                  {c.imported && <span className="chip text-emerald-300">imported</span>}
+                  {c.stack.slice(0, 5).map((s) => <span key={s} className="chip">{s}</span>)}
+                  <span className="flex-1" />
+                  <span className="text-xs text-dim">{c.lastCommit ?? ''}</span>
+                </div>
+                <div className="truncate text-xs text-dim">{c.path}{c.readme && ` · ${c.readme}`}</div>
+              </div>
+            </label>
+          ))}
+          {found.length > 0 && (
+            <button
+              className="btn-primary mt-2"
+              disabled={!picked.size}
+              onClick={run(async () => {
+                for (const p of picked) await api.importProject(p);
+                toast(`Imported ${picked.size} projects`);
+                setFound(await api.scanFolders(roots, 4));
+                setPicked(new Set());
+              })}
+            >
+              Import {picked.size} selected
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

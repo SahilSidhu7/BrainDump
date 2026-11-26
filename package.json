@@ -1,0 +1,71 @@
+{
+  "name": "braindump",
+  "version": "0.1.0",
+  "description": "Local second brain: semantic note graph + Claude-managed projects via MCP",
+  "main": "out/main/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node scripts/build-mcp.mjs && electron-vite dev",
+    "build": "electron-vite build && node scripts/build-mcp.mjs",
+    "start": "npm run build && electron-vite preview",
+    "test": "node scripts/run-electron-node.mjs node_modules/vitest/vitest.mjs run",
+    "mcp": "node scripts/run-mcp.mjs",
+    "mcp:smoke": "node scripts/build-mcp.mjs && node scripts/mcp-smoke.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "postinstall": "electron-builder install-app-deps",
+    "dist": "npm run build && electron-builder --win"
+  },
+  "build": {
+    "appId": "com.braindump.app",
+    "productName": "BrainDump",
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/better-sqlite3/**",
+      "node_modules/sqlite-vec*/**",
+      "node_modules/onnxruntime-node/**",
+      "node_modules/@huggingface/**",
+      "out/mcp/**"
+    ],
+    "win": {
+      "target": "nsis"
+    }
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "better-sqlite3": "^13.2.0",
+    "sqlite-vec": "^0.1.9",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@xyflow/react": "^13.0.3",
+    "dompurify": "^3.5.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "marked": "^18.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true,
+    "onnxruntime-node@1.30.0": true,
+    "protobufjs@7.6.6": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

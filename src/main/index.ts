@@ -1,0 +1,204 @@
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { dataDir, defaultDbPath, ensureIndex, openDb, warmup } from '../core';
+import { makeApi, READ_ONLY } from './api';
+
+if (!app.requestSingleInstanceLock()) app.quit();
+
+let main: BrowserWindow | null = null;
+let capture: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let quitting = false;
+
+const db = openDb();
+const api = makeApi(db);
+const preload = path.join(__dirname, '../preload/index.js');
+
+function load(win: BrowserWindow, hash = '') {
+  if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL + (hash ? `#${hash}` : ''));
+  else void win.loadFile(path.join(__dirname, '../renderer/index.html'), { hash });
+}
+
+function broadcast() {
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.send('bd:changed');
+}
+
+function createMain() {
+  main = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 900,
+    minHeight: 560,
+    backgroundColor: '#0b0d12',
+    title: 'BrainDump',
+    icon: appIcon(64),
+    autoHideMenuBar: true,
+    webPreferences: { preload, contextIsolation: true, sandbox: true },
+  });
+  load(main);
+  main.on('close', (e) => {
+    if (!quitting) {
+      e.preventDefault();
+      main?.hide();
+    }
+  });
+  main.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+}
+
+function toggleCapture() {
+  if (capture && !capture.isDestroyed()) {
+    if (capture.isVisible()) capture.hide();
+    else {
+      capture.show();
+      capture.focus();
+    }
+    return;
+  }
+  capture = new BrowserWindow({
+    width: 620,
+    height: 230,
+    frame: false,
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    transparent: true,
+    webPreferences: { preload, contextIsolation: true, sandbox: true },
+  });
+  load(capture, 'capture');
+  capture.once('ready-to-show', () => capture?.show());
+  capture.on('blur', () => capture?.hide());
+}
+
+function showMain(route?: string) {
+  if (!main || main.isDestroyed()) createMain();
+  main!.show();
+  main!.focus();
+  if (route) main!.webContents.send('bd:navigate', route);
+}
+
+/** Small generated icon so the app needs no binary assets: a violet dot with a lighter core. */
+function appIcon(size: number) {
+  const buf = Buffer.alloc(size * size * 4);
+  const c = (size - 1) / 2;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const d = Math.hypot(x - c, y - c) / (size / 2);
+      const i = (y * size + x) * 4;
+      if (d <= 0.95) {
+        const inner = d < 0.45;
+        // BGRA
+        buf[i] = inner ? 255 : 246;
+        buf[i + 1] = inner ? 200 : 92;
+        buf[i + 2] = inner ? 230 : 139;
+        buf[i + 3] = 255;
+      }
+    }
+  return nativeImage.createFromBitmap(buf, { width: size, height: size });
+}
+
+// ---------- MCP registration ----------
+
+function mcpLaunch() {
+  const server = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar.unpacked', 'out', 'mcp', 'server.mjs')
+    : path.join(app.getAppPath(), 'out', 'mcp', 'server.mjs');
+  return { command: process.execPath, args: [server], env: { ELECTRON_RUN_AS_NODE: '1' }, serverExists: fs.existsSync(server) };
+}
+
+function claudeDesktopConfigPath() {
+  return path.join(app.getPath('appData'), 'Claude', 'claude_desktop_config.json');
+}
+
+ipcMain.handle('sys:mcpInfo', () => {
+  const l = mcpLaunch();
+  const q = (s: string) => `"${s}"`;
+  return {
+    ...l,
+    dbPath: defaultDbPath(),
+    dataDir: dataDir(),
+    claudeCode: `claude mcp add braindump --scope user -e ELECTRON_RUN_AS_NODE=1 -- ${q(l.command)} ${q(l.args[0])}`,
+    desktopConfig: claudeDesktopConfigPath(),
+    desktopJson: JSON.stringify({ mcpServers: { braindump: { command: l.command, args: l.args, env: l.env } } }, null, 2),
+  };
+});
+
+ipcMain.handle('sys:registerClaudeDesktop', () => {
+  const file = claudeDesktopConfigPath();
+  let cfg: { mcpServers?: Record<string, unknown> } = {};
+  if (fs.existsSync(file)) {
+    const raw = fs.readFileSync(file, 'utf8');
+    try {
+      cfg = JSON.parse(raw || '{}');
+    } catch {
+      throw new Error(`${file} is not valid JSON; fix it or add the entry by hand`);
+    }
+    fs.writeFileSync(file + '.bak', raw);
+  } else fs.mkdirSync(path.dirname(file), { recursive: true });
+  const { command, args, env } = mcpLaunch();
+  cfg.mcpServers = { ...(cfg.mcpServers ?? {}), braindump: { command, args, env } };
+  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+  return file;
+});
+
+ipcMain.handle('sys:copy', (_e, text: string) => clipboard.writeText(text));
+ipcMain.handle('sys:openPath', (_e, p: string) => shell.openPath(p));
+ipcMain.handle('sys:pickFolder', async () => {
+  const r = await dialog.showOpenDialog(main!, { properties: ['openDirectory', 'multiSelections'] });
+  return r.canceled ? [] : r.filePaths;
+});
+ipcMain.handle('sys:hideCapture', () => capture?.hide());
+ipcMain.handle('sys:showMain', (_e, route?: string) => showMain(route));
+
+// ---------- data API ----------
+
+ipcMain.handle('bd:call', async (_e, method: string, args: unknown[]) => {
+  const fn = (api as Record<string, (...a: unknown[]) => unknown>)[method];
+  if (typeof fn !== 'function') throw new Error(`Unknown method ${method}`);
+  const result = await fn(...(args ?? []));
+  if (!READ_ONLY.has(method)) broadcast();
+  return result;
+});
+
+// Pick up writes made by the MCP server (a separate process) and refresh the UI.
+let lastVersion = db.pragma('data_version', { simple: true });
+setInterval(() => {
+  const v = db.pragma('data_version', { simple: true });
+  if (v !== lastVersion) {
+    lastVersion = v;
+    broadcast();
+  }
+}, 1000);
+
+app.on('second-instance', () => showMain());
+
+app.whenReady().then(async () => {
+  await ensureIndex(db).catch((e) => console.error('re-index failed', e));
+  createMain();
+  warmup();
+  tray = new Tray(appIcon(16));
+  tray.setToolTip('BrainDump');
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Quick capture (Ctrl+Shift+Space)', click: toggleCapture },
+      { label: 'Open BrainDump', click: () => showMain() },
+      { type: 'separator' },
+      { label: 'Quit', click: () => { quitting = true; app.quit(); } },
+    ]),
+  );
+  tray.on('click', () => showMain());
+  if (!globalShortcut.register('CommandOrControl+Shift+Space', toggleCapture)) {
+    console.error('Could not register Ctrl+Shift+Space (in use by another app)');
+  }
+});
+
+app.on('before-quit', () => { quitting = true; });
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  db.close();
+});
+app.on('window-all-closed', () => { /* stay in tray */ });
