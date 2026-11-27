@@ -68,8 +68,8 @@ function Shell({ route }: { route: string }) {
     <div className="flex h-full">
       <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-panel px-2 py-4">
         <div className="mb-6 px-3">
-          <div className="text-lg font-bold tracking-tight">
-            Brain<span className="text-accent">Dump</span>
+          <div className="serif text-xl font-bold tracking-tight">
+            Brain<span className="italic font-normal">Dump</span>
           </div>
           <div className="text-xs text-dim">{counts ? `${counts.notes} notes · ${counts.projects} projects` : ' '}</div>
         </div>
@@ -81,12 +81,12 @@ function Shell({ route }: { route: string }) {
               key={n.r}
               onClick={() => go(n.r)}
               className={`mb-0.5 flex items-center gap-3 rounded-md px-3 py-2 text-left ${
-                active ? 'bg-accent/15 text-ink' : 'text-dim hover:bg-panel2 hover:text-ink'
+                active ? 'bg-ink text-panel' : 'text-dim hover:bg-panel2 hover:text-ink'
               }`}
             >
-              <span className="w-4 text-center">{n.icon}</span>
+              <span className="w-4 text-center grayscale">{n.icon}</span>
               <span className="flex-1">{n.label}</span>
-              {badge > 0 && <span className="rounded-full bg-amber-500/20 px-1.5 text-xs text-amber-300">{badge}</span>}
+              {badge > 0 && <span className="rounded-sm border border-current px-1.5 text-xs">{badge}</span>}
             </button>
           );
         })}

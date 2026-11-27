@@ -33,7 +33,7 @@ export function Home({ go }: { go: (r: string) => void }) {
           {active.length === 0 && <div className="text-sm text-dim">No active projects.</div>}
           {active.map((p) => (
             <button key={p.id} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-panel2" onClick={() => go(`project/${p.id}`)}>
-              <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[p.status] }} />
+              <span className="h-2 w-2 rounded-full ring-1 ring-ink/50" style={{ background: STATUS_COLOR[p.status] }} />
               <span className="flex-1 truncate">{p.name}</span>
               <span className="text-xs text-dim">{ago(p.updated_at)}</span>
             </button>

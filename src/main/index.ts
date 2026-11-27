@@ -30,7 +30,7 @@ function createMain() {
     height: 820,
     minWidth: 900,
     minHeight: 560,
-    backgroundColor: '#0b0d12',
+    backgroundColor: '#efede7',
     title: 'BrainDump',
     icon: appIcon(64),
     autoHideMenuBar: true,
@@ -81,7 +81,7 @@ function showMain(route?: string) {
   if (route) main!.webContents.send('bd:navigate', route);
 }
 
-/** Small generated icon so the app needs no binary assets: a violet dot with a lighter core. */
+/** Small generated icon so the app needs no binary assets: a black ink dot with a paper-coloured core. */
 function appIcon(size: number) {
   const buf = Buffer.alloc(size * size * 4);
   const c = (size - 1) / 2;
@@ -92,9 +92,9 @@ function appIcon(size: number) {
       if (d <= 0.95) {
         const inner = d < 0.45;
         // BGRA
-        buf[i] = inner ? 255 : 246;
-        buf[i + 1] = inner ? 200 : 92;
-        buf[i + 2] = inner ? 230 : 139;
+        buf[i] = inner ? 231 : 20;
+        buf[i + 1] = inner ? 237 : 20;
+        buf[i + 2] = inner ? 239 : 20;
         buf[i + 3] = 255;
       }
     }

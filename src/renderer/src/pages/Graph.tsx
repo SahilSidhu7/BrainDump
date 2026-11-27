@@ -23,7 +23,7 @@ function BranchNode({ data }: NodeProps<Node<BranchData>>) {
         if (id) data.onDropNote(id);
       }}
       className={`w-56 rounded-lg border px-3 py-2 shadow-lg transition ${
-        over ? 'border-accent bg-accent/20' : data.selected ? 'border-accent bg-panel2' : data.inbox ? 'border-dashed border-amber-400/60 bg-panel' : 'border-line bg-panel'
+        over ? 'border-accent bg-accent/20' : data.selected ? 'border-accent bg-panel2' : data.inbox ? 'border-dashed border-ink/50 bg-panel2' : 'border-line bg-panel'
       }`}
     >
       <Handle type="target" position={Position.Left} className="!border-0 !bg-line" />
@@ -101,14 +101,14 @@ export function Graph() {
         id: `t${b.id}`,
         source: String(b.parent_id),
         target: String(b.id),
-        style: { stroke: '#3b4252', strokeWidth: 2 },
+        style: { stroke: '#a8a398', strokeWidth: 2 },
       })),
       ...(edges ?? []).map((e) => ({
         id: `r${e.src_id}-${e.dst_id}`,
         source: String(e.src_id),
         target: String(e.dst_id),
         animated: true,
-        style: { stroke: '#8b5cf6', strokeDasharray: '4 4', strokeWidth: Math.min(1 + e.weight * 0.5, 4), opacity: 0.6 },
+        style: { stroke: '#141414', strokeDasharray: '4 4', strokeWidth: Math.min(1 + e.weight * 0.5, 4), opacity: 0.6 },
         label: e.weight > 1 ? String(e.weight) : undefined,
       })),
     ];
@@ -124,7 +124,7 @@ export function Graph() {
           nodes={nodes}
           edges={flowEdges}
           nodeTypes={nodeTypes}
-          forceColorMode="dark"
+          forceColorMode="light"
           fitView
           minZoom={0.2}
           nodesConnectable={false}
@@ -132,9 +132,9 @@ export function Graph() {
           onPaneClick={() => setSelected(null)}
           proOptions={{ hideAttribution: true }}
         >
-          <Background variant={BackgroundVariant.Dots} gap={22} color="#222836" />
+          <Background variant={BackgroundVariant.Dots} gap={22} color="#c9c5bb" />
           <Controls showInteractive={false} />
-          <MiniMap pannable zoomable maskColor="#0b0d12cc" nodeColor="#2a3040" />
+          <MiniMap pannable zoomable maskColor="#efede7cc" nodeColor="#d8d4ca" />
         </ReactFlow>)}
         <div className="absolute top-3 left-3 flex gap-2">
           <button className="btn-primary" onClick={() => { setCreating(true); setSelected(null); }}>+ Branch</button>
@@ -152,7 +152,7 @@ export function Graph() {
           <div className="p-5 text-sm text-dim">
             <p className="mb-2 text-ink">Your knowledge graph</p>
             <p>Each branch has a description. New notes are matched against it (and against the notes already inside) using a local embedding model, so filing costs no credits.</p>
-            <p className="mt-2">Solid lines are parent/child. Dashed violet lines link branches that notes often sit between.</p>
+            <p className="mt-2">Solid lines are parent/child. Dashed lines link branches that notes often sit between.</p>
             <p className="mt-2">Click a branch to edit it or see its notes.</p>
           </div>
         )}
@@ -239,7 +239,7 @@ function BranchPanel({ branch, onDeleted }: { branch: Branch; onDeleted: () => v
           <button className="btn" onClick={() => setAdding(true)}>+ Child branch</button>
           <div className="flex-1" />
           <button
-            className="btn-ghost text-red-400"
+            className="btn-ghost text-ink underline decoration-dotted"
             onClick={run(async () => {
               if (confirm(`Delete "${branch.name}"? Its notes go back to the Inbox and child branches move up.`)) {
                 await api.deleteBranch(branch.id);

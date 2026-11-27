@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, ago, bridge, ProjectDoc, STATUS_COLOR, STATUSES, useLive } from '../api';
+import { api, ago, bridge, ProjectDoc, STATUSES, useLive } from '../api';
 import { Markdown, NoteModal, NoteRow, useAction, useToast } from '../components';
 
 export function ProjectPage({ id, go }: { id: number; go: (r: string) => void }) {
@@ -35,7 +35,6 @@ export function ProjectPage({ id, go }: { id: number; go: (r: string) => void })
           <h1 className="flex-1 truncate text-2xl font-semibold">{project.name}</h1>
           <select
             className="input w-auto font-medium"
-            style={{ color: STATUS_COLOR[project.status] }}
             value={project.status}
             onChange={run(async (e: React.ChangeEvent<HTMLSelectElement>) => { await api.setStatus(id, e.target.value); })}
           >
@@ -91,7 +90,7 @@ export function ProjectPage({ id, go }: { id: number; go: (r: string) => void })
         )}
         <ActivityLog projectId={id} activity={activity ?? []} />
         <button
-          className="btn-ghost text-xs text-red-400"
+          className="btn-ghost text-xs text-ink underline decoration-dotted"
           onClick={run(async () => {
             if (confirm(`Delete project "${project.name}" and all its files? Linked notes are kept.`)) {
               await api.deleteProject(id);
@@ -141,7 +140,7 @@ function DocEditor({ doc }: { doc: ProjectDoc }) {
       </div>
       {editing ? (
         <textarea
-          className="input min-h-[420px] font-mono text-[13px] leading-relaxed"
+          className="input ruled min-h-[420px] font-mono text-[13px] leading-relaxed"
           value={draft}
           placeholder={`Write ${doc.title} in markdown, or ask Claude: "fill in the ${doc.slot} for this project"`}
           onChange={(e) => setDraft(e.target.value)}
@@ -149,7 +148,7 @@ function DocEditor({ doc }: { doc: ProjectDoc }) {
           autoFocus
         />
       ) : (
-        <div className="min-h-40 cursor-text" onDoubleClick={() => setEditing(true)}>
+        <div className="card min-h-60 cursor-text px-8 py-6" onDoubleClick={() => setEditing(true)}>
           <Markdown text={doc.body} />
         </div>
       )}
@@ -213,7 +212,7 @@ function ActivityLog({ projectId, activity }: { projectId: number; activity: Awa
       />
       <div className="max-h-96 space-y-2 overflow-y-auto">
         {activity.map((a) => (
-          <div key={a.id} className="border-l-2 pl-2 text-xs" style={{ borderColor: a.actor === 'claude' ? '#8b5cf6' : '#2a3040' }}>
+          <div key={a.id} className="border-l-2 pl-2 text-xs" style={{ borderColor: a.actor === 'claude' ? '#141414' : '#d8d4ca' }}>
             <div>
               <span className={a.actor === 'claude' ? 'text-accent2' : ''}>{a.actor === 'claude' ? 'Claude' : 'You'}</span>{' '}
               <span className="text-dim">{a.action}</span>

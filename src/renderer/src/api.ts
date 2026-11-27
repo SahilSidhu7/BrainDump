@@ -45,12 +45,12 @@ export function useLive<T>(load: () => Promise<T>, deps: unknown[] = []): [T | u
 
 export const STATUSES = ['idea', 'planning', 'active', 'paused', 'done', 'archived'] as const;
 export const STATUS_COLOR: Record<string, string> = {
-  idea: '#a78bfa',
-  planning: '#60a5fa',
-  active: '#34d399',
-  paused: '#fbbf24',
-  done: '#94a3b8',
-  archived: '#4b5563',
+  idea: '#9a958c',
+  planning: '#5e5a53',
+  active: '#141414',
+  paused: '#b8b3a8',
+  done: '#d8d4ca',
+  archived: '#ebe8e1',
 };
 
 export function ago(ms: number): string {

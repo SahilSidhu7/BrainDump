@@ -68,7 +68,7 @@ function Editor({ template, onSaved, onDeleted }: { template?: Template; onSaved
             <input className="input font-medium" placeholder="File title" value={s.title} onChange={(e) => set(i, { title: e.target.value, slot: template ? s.slot : '' })} />
             <button className="btn-ghost" onClick={() => move(i, -1)} title="Move up">↑</button>
             <button className="btn-ghost" onClick={() => move(i, 1)} title="Move down">↓</button>
-            <button className="btn-ghost text-red-400" onClick={() => setSlots((x) => x.filter((_, j) => j !== i))} title="Remove">✕</button>
+            <button className="btn-ghost text-ink underline decoration-dotted" onClick={() => setSlots((x) => x.filter((_, j) => j !== i))} title="Remove">✕</button>
           </div>
           <textarea
             className="input h-20 font-mono text-xs"
@@ -84,7 +84,7 @@ function Editor({ template, onSaved, onDeleted }: { template?: Template; onSaved
         <div className="flex-1" />
         {template && onDeleted && template.name !== 'Project' && (
           <button
-            className="btn-ghost text-red-400"
+            className="btn-ghost text-ink underline decoration-dotted"
             onClick={run(async () => {
               if (confirm(`Delete template "${template.name}"? Existing projects keep their files.`)) {
                 await api.deleteTemplate(template.id);

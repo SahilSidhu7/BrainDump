@@ -34,7 +34,7 @@ export function CaptureBox({ compact, onSaved }: { compact?: boolean; onSaved?: 
     <div className={compact ? '' : 'card p-3'}>
       <textarea
         ref={ref}
-        className={`input resize-none border-0 bg-transparent text-[15px] focus:border-0 ${compact ? 'h-28' : 'h-24'}`}
+        className={`input ruled serif resize-none border-0 text-[16px] focus:border-0 ${compact ? 'h-28' : 'h-24'}`}
         placeholder="Dump a thought, idea, task, link... (Enter to save, Shift+Enter for new line)"
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -99,7 +99,7 @@ export function CaptureWindow() {
   }, []);
   return (
     <div className="h-full p-2">
-      <div className="card h-full border-accent/40 p-3 shadow-2xl">
+      <div className="card h-full border-ink/50 p-3 shadow-2xl">
         <div className="mb-1 flex items-center text-xs text-dim">
           <span className="font-semibold text-accent2">BrainDump</span>
           <span className="ml-2">quick capture · Esc to close</span>

@@ -34,7 +34,7 @@ export function Settings() {
           Claude reads and updates your notes and projects through the BrainDump MCP server. The server runs on its own, so the app window does not need to be open.
         </p>
         {info && !info.serverExists && (
-          <div className="rounded border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-200">
+          <div className="rounded border border-ink/40 bg-panel2 p-2 text-sm text-ink">
             MCP server not built yet. Run <code>npm run build</code> first.
           </div>
         )}
@@ -118,7 +118,7 @@ function Threshold({ k, label, hint, value }: { k: string; label: string; hint: 
           value={v}
           onChange={(e) => setV(Number(e.target.value))}
           onMouseUp={run(async () => { await api.setSetting(k, String(v)); })}
-          className="flex-1 accent-violet-500"
+          className="flex-1 accent-black"
         />
         <span className="w-12 text-right font-mono">{v.toFixed(2)}</span>
       </label>
@@ -145,7 +145,7 @@ function ScanSection({ roots }: { roots: string[] }) {
         {roots.map((r) => (
           <span key={r} className="chip gap-1 text-ink">
             {r}
-            <button className="text-dim hover:text-red-400" onClick={run(async () => { await saveRoots(roots.filter((x) => x !== r)); })}>✕</button>
+            <button className="text-dim hover:text-ink" onClick={run(async () => { await saveRoots(roots.filter((x) => x !== r)); })}>✕</button>
           </span>
         ))}
         <button
@@ -188,7 +188,7 @@ function ScanSection({ roots }: { roots: string[] }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{c.name}</span>
-                  {c.imported && <span className="chip text-emerald-300">imported</span>}
+                  {c.imported && <span className="chip border-ink text-ink">imported</span>}
                   {c.stack.slice(0, 5).map((s) => <span key={s} className="chip">{s}</span>)}
                   <span className="flex-1" />
                   <span className="text-xs text-dim">{c.lastCommit ?? ''}</span>

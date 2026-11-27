@@ -30,8 +30,8 @@ export function ToastHost({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto rounded-lg border px-4 py-3 text-sm shadow-xl ${
-              t.tone === 'err' ? 'border-red-500/50 bg-[#2a1215]' : 'border-line bg-panel2'
+            className={`pointer-events-auto rounded-sm border px-4 py-3 text-sm shadow-[3px_3px_0_rgb(0_0_0/0.85)] ${
+              t.tone === 'err' ? 'border-2 border-ink bg-panel font-medium' : 'border-ink/60 bg-panel'
             }`}
           >
             {t.body}
@@ -64,7 +64,7 @@ export function Modal({ onClose, children, wide }: { onClose: () => void; childr
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/60 p-10" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/25 p-10 backdrop-blur-[2px]" onMouseDown={onClose}>
       <div
         className={`card max-h-full w-full overflow-auto p-5 shadow-2xl ${wide ? 'max-w-4xl' : 'max-w-2xl'}`}
         onMouseDown={(e) => e.stopPropagation()}
@@ -158,7 +158,7 @@ export function NoteModal({ id, onClose }: { id: number; onClose: () => void }) 
         <ProjectSelect value={note.project_id} onChange={run((p) => api.linkNote(note.id, p))} />
       </div>
       {editing ? (
-        <textarea className="input min-h-64 font-mono" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
+        <textarea className="input ruled serif min-h-64 text-[15px]" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
       ) : (
         <Markdown text={note.body} className="min-h-24" />
       )}
@@ -175,7 +175,7 @@ export function NoteModal({ id, onClose }: { id: number; onClose: () => void }) 
         )}
         <div className="flex-1" />
         <button
-          className="btn-ghost text-red-400"
+          className="btn-ghost text-ink underline decoration-dotted"
           onClick={run(async () => {
             if (confirm('Delete this note?')) {
               await api.deleteNote(note.id);
@@ -193,13 +193,13 @@ export function NoteModal({ id, onClose }: { id: number; onClose: () => void }) 
 export function NoteRow({ note, path, onOpen, draggable }: { note: Pick<Note, 'id' | 'title' | 'body' | 'kind' | 'created_at'>; path?: string; onOpen: (id: number) => void; draggable?: boolean }) {
   return (
     <button
-      className="group w-full rounded-md border border-transparent px-3 py-2 text-left hover:border-line hover:bg-panel2"
+      className="group w-full border-b border-dashed border-line px-3 py-2.5 text-left hover:bg-panel"
       onClick={() => onOpen(note.id)}
       draggable={draggable}
       onDragStart={(e) => e.dataTransfer.setData('text/note-id', String(note.id))}
     >
       <div className="flex items-center gap-2">
-        <span className="flex-1 truncate font-medium">{note.title}</span>
+        <span className="serif flex-1 truncate text-[15px] font-semibold">{note.title}</span>
         {note.kind !== 'note' && <span className="chip">{note.kind}</span>}
         {path && <span className="chip max-w-48 truncate">{path}</span>}
         <span className="text-xs text-dim">{ago(note.created_at)}</span>
@@ -210,5 +210,5 @@ export function NoteRow({ note, path, onOpen, draggable }: { note: Pick<Note, 'i
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border border-dashed border-line p-8 text-center text-dim">{children}</div>;
+  return <div className="rounded-sm border border-dashed border-ink/30 p-8 text-center text-dim italic serif">{children}</div>;
 }

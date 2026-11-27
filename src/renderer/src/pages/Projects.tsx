@@ -39,7 +39,7 @@ export function Projects({ go }: { go: (r: string) => void }) {
               })}
             >
               <div className="mb-2 flex items-center gap-2 px-1">
-                <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[s] }} />
+                <span className="h-2 w-2 rounded-full ring-1 ring-ink/50" style={{ background: STATUS_COLOR[s] }} />
                 <span className="text-sm font-semibold capitalize">{s}</span>
                 <span className="text-xs text-dim">{items.length}</span>
               </div>
