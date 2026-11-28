@@ -13,4 +13,9 @@ contextBridge.exposeInMainWorld('bd', {
     ipcRenderer.on('bd:navigate', h);
     return () => ipcRenderer.removeListener('bd:navigate', h);
   },
+  onUpdate: (cb: (state: unknown) => void) => {
+    const h = (_e: unknown, s: unknown) => cb(s);
+    ipcRenderer.on('bd:update', h);
+    return () => ipcRenderer.removeListener('bd:update', h);
+  },
 });

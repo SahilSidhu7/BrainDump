@@ -212,7 +212,7 @@ function ActivityLog({ projectId, activity }: { projectId: number; activity: Awa
       />
       <div className="max-h-96 space-y-2 overflow-y-auto">
         {activity.map((a) => (
-          <div key={a.id} className="border-l-2 pl-2 text-xs" style={{ borderColor: a.actor === 'claude' ? '#141414' : '#d8d4ca' }}>
+          <div key={a.id} className="border-l-2 pl-2 text-xs" style={{ borderColor: a.actor === 'claude' ? 'var(--color-ink)' : 'var(--color-line)' }}>
             <div>
               <span className={a.actor === 'claude' ? 'text-accent2' : ''}>{a.actor === 'claude' ? 'Claude' : 'You'}</span>{' '}
               <span className="text-dim">{a.action}</span>

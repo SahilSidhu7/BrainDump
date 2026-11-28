@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrainDump</title>
+<meta name="description" content="A local second brain for Windows. Write anything; it files itself by meaning into a graph of topics. Claude keeps your project board up to date over MCP.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  // Set the theme before paint so there is no flash.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('bd-site-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<style>
+  :root {
+    --bg: #efede7;
+    --paper: #fdfcf8;
+    --paper2: #f3f1eb;
+    --line: #d8d4ca;
+    --rule: #e4e1d8;
+    --margin: #c9c5bb;
+    --ink: #141414;
+    --dim: #6d6a63;
+    --shadow: 0 1px 0 rgb(0 0 0 / .03), 0 10px 30px -12px rgb(0 0 0 / .18);
+    --hard: rgb(0 0 0 / .9);
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    --serif: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    --sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121212; --paper: #1b1b1a; --paper2: #242422; --line: #363531; --rule: #272725; --margin: #3d3c38;
+      --ink: #ece9e2; --dim: #98958d; --shadow: 0 1px 0 rgb(255 255 255 / .03), 0 10px 30px -12px rgb(0 0 0 / .7);
+      --hard: rgb(255 255 255 / .55);
+      --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .035 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121212; --paper: #1b1b1a; --paper2: #242422; --line: #363531; --rule: #272725; --margin: #3d3c38;
+    --ink: #ece9e2; --dim: #98958d; --shadow: 0 1px 0 rgb(255 255 255 / .03), 0 10px 30px -12px rgb(0 0 0 / .7);
+    --hard: rgb(255 255 255 / .55);
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .035 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { overflow-x: clip; }
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image: var(--grain);
+    color: var(--ink);
+    font: 16px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--ink); color: var(--paper); }
+  a { color: inherit; }
+  img { max-width: 100%; display: block; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.015em; line-height: 1.1; margin: 0; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .kicker { font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .sheet { background: var(--paper); border: 1px solid var(--line); border-radius: 3px; box-shadow: var(--shadow); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--paper); border-radius: 3px; padding: 2px 8px; font-size: 12px; color: var(--dim); white-space: nowrap; }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border: 1px solid var(--ink); border-radius: 3px; text-decoration: none; font-size: 15px; font-weight: 500; transition: transform .15s, box-shadow .15s, background .15s, color .15s; cursor: pointer; background: var(--paper); color: var(--ink); }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--hard); }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+
+  /* nav */
+  header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  .logo { font: 700 22px/1 var(--serif); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+  .logo i { font-weight: 400; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 0 4px var(--ink), inset 0 0 0 7px var(--paper); }
+  nav.links { display: flex; gap: 22px; font-size: 14px; color: var(--dim); }
+  nav.links a { text-decoration: none; }
+  nav.links a:hover { color: var(--ink); }
+  .spacer { flex: 1; }
+  .toggle { display: flex; border: 1px solid var(--line); border-radius: 3px; padding: 2px; font-size: 12px; }
+  .toggle button { border: 0; background: none; color: var(--dim); padding: 5px 10px; border-radius: 2px; cursor: pointer; font: inherit; }
+  .toggle button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+
+  /* hero */
+  .hero { padding-top: 88px; padding-bottom: 72px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  .hero h1 { font-size: clamp(44px, 6.4vw, 80px); margin: 18px 0 22px; }
+  .hero h1 em { font-weight: 400; }
+  .hero p.lede { font-size: 19px; color: var(--dim); max-width: 34em; margin: 0 0 30px; }
+  .hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .hero .meta { margin-top: 22px; font-size: 13px; color: var(--dim); }
+  kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 1px 6px; background: var(--paper); color: var(--ink); }
+
+  .notebook { position: relative; padding: 22px 22px 22px 0; transform: rotate(1.2deg); }
+  .notebook::before { content: ''; position: absolute; inset: 8px -8px -8px 8px; background: var(--paper2); border: 1px solid var(--line); border-radius: 3px; z-index: -1; transform: rotate(-2.6deg); }
+  .ruled {
+    background-image:
+      linear-gradient(to right, transparent 52px, var(--margin) 52px, var(--margin) 53px, transparent 53px),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px);
+    line-height: 36px;
+  }
+  .notebook .page { min-height: 360px; padding: 6px 18px 30px 70px; font: 20px/36px var(--serif); }
+  .entry { display: block; }
+  .entry .txt::after { content: ''; display: inline-block; width: 2px; height: 1.05em; background: var(--ink); margin-left: 2px; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  .entry.done .txt::after { display: none; }
+  .entry .filed { display: inline-block; vertical-align: 3px; margin-left: 10px; font: 500 12px/20px var(--mono); padding: 0 8px; white-space: nowrap; border: 1.5px solid var(--ink); border-radius: 2px; transform: rotate(-2deg); opacity: 0; transition: opacity .25s, transform .25s; }
+  .entry.done .filed { opacity: 1; transform: rotate(-2deg) scale(1); }
+  .entry .filed.inbox { border-style: dashed; color: var(--dim); border-color: var(--dim); }
+  @keyframes blink { 50% { opacity: 0; } }
+  .hole { position: absolute; left: 22px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); }
+
+  /* section scaffolding */
+  section { padding: 84px 0; }
+  .head { max-width: 680px; margin-bottom: 44px; }
+  .head h2 { font-size: clamp(32px, 4.2vw, 50px); margin: 14px 0 14px; }
+  .head p { color: var(--dim); font-size: 18px; margin: 0; }
+  hr.rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
+
+  /* screenshots */
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tabs button { font: 500 13px var(--sans); border: 1px solid var(--line); background: var(--paper); color: var(--dim); padding: 7px 14px; border-radius: 3px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .frame { overflow: hidden; }
+  .frame .bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--paper2); }
+  .frame .bar span { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--margin); }
+  .frame .bar b { font: 500 12px var(--mono); color: var(--dim); margin-left: 8px; }
+  .shot { display: none; width: 100%; aspect-ratio: 1280 / 820; object-fit: cover; object-position: top left; }
+  .shot.on.l { display: block; }
+  :root[data-theme="dark"] .shot.on.l { display: none; }
+  :root[data-theme="dark"] .shot.on.d { display: block; }
+  .caption { font: italic 15px var(--serif); color: var(--dim); margin-top: 14px; }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { padding: 26px; position: relative; }
+  .card .n { font: 600 44px/1 var(--serif); font-style: italic; color: var(--margin); position: absolute; top: 18px; right: 22px; }
+  .card h3 { font-size: 24px; margin: 6px 0 10px; }
+  .card p { color: var(--dim); margin: 0; font-size: 15px; }
+  .card:nth-child(1) { transform: rotate(-.6deg); }
+  .card:nth-child(2) { transform: rotate(.4deg) translateY(10px); }
+  .card:nth-child(3) { transform: rotate(-.3deg); }
+
+  .formula { margin-top: 40px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; }
+  .formula pre { margin: 0; padding: 22px 24px; font: 14px/1.7 var(--mono); overflow-x: auto; }
+  .formula ul { margin: 0; padding: 0; list-style: none; }
+  .formula li { padding: 12px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+  .formula li b { font-family: var(--serif); font-size: 17px; }
+  .formula svg { width: 100%; height: auto; }
+
+  /* claude */
+  .claude { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .chat { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 88%; padding: 12px 16px; border-radius: 3px; font-size: 15px; }
+  .msg.you { align-self: flex-end; background: var(--ink); color: var(--paper); }
+  .msg.bot { align-self: flex-start; border: 1px solid var(--line); background: var(--paper2); }
+  .call { font: 12.5px/1.7 var(--mono); color: var(--dim); padding-left: 14px; border-left: 2px solid var(--ink); }
+  .call b { color: var(--ink); font-weight: 500; }
+  .who { font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  .tools { padding: 24px; }
+  .tools h3 { font-size: 22px; margin-bottom: 6px; }
+  .tools p { color: var(--dim); font-size: 15px; margin: 0 0 18px; }
+  .toolgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; font: 13px/2 var(--mono); }
+  .toolgrid span::before { content: '— '; color: var(--margin); }
+
+  /* templates */
+  .stack { position: relative; height: 340px; }
+  .stack .sheet { position: absolute; width: min(300px, 66%); padding: 16px 20px; }
+  .stack .sheet h4 { margin: 0 0 6px; font: 600 19px var(--serif); }
+  .stack .sheet p { margin: 0; color: var(--dim); font: 15px/1.5 var(--serif); }
+  .stack .sheet .slot { font: 500 11px var(--mono); color: var(--dim); letter-spacing: .08em; }
+  .s1 { left: 0; top: 0; transform: rotate(-3deg); }
+  .s2 { left: 10%; top: 74px; transform: rotate(1.5deg); }
+  .s3 { left: 20%; top: 148px; transform: rotate(-1deg); }
+  .s4 { left: 30%; top: 222px; transform: rotate(2deg); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+
+  /* local */
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); }
+  .fact { padding: 26px 24px 28px 0; }
+  .fact + .fact { padding-left: 24px; border-left: 1px solid var(--line); }
+  .fact .big { font: 600 44px/1 var(--serif); margin-bottom: 10px; }
+  .fact p { margin: 0; color: var(--dim); font-size: 15px; }
+
+  /* get it */
+  .get { padding: 40px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; }
+  .get h2 { font-size: clamp(32px, 4vw, 46px); margin: 12px 0 14px; }
+  .get p { color: var(--dim); margin: 0 0 22px; }
+  .term { background: var(--ink); color: var(--paper); border-radius: 3px; padding: 20px 22px; font: 13.5px/1.9 var(--mono); overflow-x: auto; }
+  .term .c { opacity: .55; }
+  .term .p { opacity: .55; user-select: none; }
+
+  footer { padding: 40px 0 60px; color: var(--dim); font-size: 14px; }
+  footer .wrap { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .hero, .claude, .two, .get, .formula { grid-template-columns: 1fr; }
+    .hero { padding-top: 48px; padding-bottom: 48px; gap: 40px; }
+    .steps, .facts { grid-template-columns: 1fr; }
+    .card:nth-child(n) { transform: none; }
+    .fact + .fact { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+    nav.links { display: none; }
+    .get { padding: 24px; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 0 16px; }
+    section { padding: 56px 0; }
+    .notebook { transform: none; }
+    .notebook .page { padding-left: 62px; font-size: 18px; }
+    .toolgrid { grid-template-columns: 1fr; }
+    .stack { height: 360px; }
+    .stack .sheet { width: 70%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#"><span class="dot" aria-hidden="true"></span><span>Brain<i>Dump</i></span></a>
+    <nav class="links">
+      <a href="#tour">Tour</a>
+      <a href="#filing">How filing works</a>
+      <a href="#claude">Claude</a>
+      <a href="#get">Get it</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="toggle" role="radiogroup" aria-label="Theme">
+      <button role="radio" data-t="light">☀ Paper</button>
+      <button role="radio" data-t="dark">☾ Ink</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <div class="kicker">A second brain for Windows</div>
+      <h1>Write it down.<br><em>It files itself.</em></h1>
+      <p class="lede">BrainDump sorts everything you type into a graph of topics by what it means. Claude keeps your project board up to date, so you never have to.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#get">Get BrainDump →</a>
+        <a class="btn" href="#tour">Take the tour</a>
+      </div>
+      <div class="meta">Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd> anywhere to jot something down.</div>
+    </div>
+
+    <div class="notebook" aria-label="Example notes being filed">
+      <div class="sheet ruled page" id="page">
+        <span class="hole" style="top:46px"></span><span class="hole" style="top:46%"></span><span class="hole" style="bottom:46px"></span>
+      </div>
+    </div>
+  </div>
+
+  <hr class="rule">
+
+  <section id="tour">
+    <div class="wrap">
+      <div class="head">
+        <div class="kicker">The tour</div>
+        <h2>Three places, nothing to maintain.</h2>
+        <p>Capture on the left, topics in the middle, projects on the right. These are real screenshots. Switch the theme at the top and they change too.</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-s="capture">Capture</button>
+        <button role="tab" aria-selected="false" data-s="graph">Graph</button>
+        <button role="tab" aria-selected="false" data-s="projects">Projects</button>
+      </div>
+      <div class="sheet frame">
+        <div class="bar"><span></span><span></span><span></span><b id="bar-title">BrainDump — Capture</b></div>
+        <img class="shot l on" data-s="capture" src="assets/light-capture.png" alt="Capture page: a ruled note box and recent notes, each tagged with the branch it was filed into">
+        <img class="shot d on" data-s="capture" src="assets/dark-capture.png" alt="Capture page in the Ink theme">
+        <img class="shot l" data-s="graph" src="assets/light-graph.png" alt="Graph page: branches such as Cooking, Fitness and Programming with Rust and Web frontend as children" loading="lazy">
+        <img class="shot d" data-s="graph" src="assets/dark-graph.png" alt="Graph page in the Ink theme" loading="lazy">
+        <img class="shot l" data-s="projects" src="assets/light-projects.png" alt="Projects board with columns Idea, Planning, Active, Paused and Done" loading="lazy">
+        <img class="shot d" data-s="projects" src="assets/dark-projects.png" alt="Projects board in the Ink theme" loading="lazy">
+      </div>
+      <div class="caption" id="caption">Type a thought and press Enter. A note on CSS grid lands in Programming / Web frontend without you choosing.</div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section id="filing">
+    <div class="wrap">
+      <div class="head">
+        <div class="kicker">How filing works</div>
+        <h2>Branches describe themselves. Notes find their way.</h2>
+        <p>Each branch in your graph has a short description. New notes are compared with those descriptions and with the notes already there, and go to the best match.</p>
+      </div>
+      <div class="steps">
+        <div class="sheet card"><span class="n">1</span><div class="kicker">Capture</div><h3>Dump it</h3><p>Use the app, the global shortcut, or ask Claude. Ideas, tasks, links, half-sentences: anything goes.</p></div>
+        <div class="sheet card"><span class="n">2</span><div class="kicker">Embed</div><h3>Read for meaning</h3><p>A local model (bge-base) turns the note into a vector on your own CPU. Nothing leaves your laptop.</p></div>
+        <div class="sheet card"><span class="n">3</span><div class="kicker">Place</div><h3>File or ask</h3><p>A clear match gets filed. An unclear one goes to the Inbox, and similar Inbox notes turn into a suggested new branch.</p></div>
+      </div>
+
+      <div class="formula">
+        <pre class="sheet"><span style="color:var(--dim)">// every branch gets a score</span>
+score = max(
+  similarity(note, branch description),
+  mean(2 nearest notes in branch) − offset
+)
+
+<span style="color:var(--dim)">// then</span>
+below threshold     → Inbox
+child barely wins   → stay in parent
+two rivals tie      → common parent
+close runner-up     → "related" link</pre>
+        <svg viewBox="0 0 420 260" role="img" aria-label="A note being compared with three branches and placed in the closest one">
+          <g font-family="Newsreader, Georgia, serif" font-size="15" fill="currentColor">
+            <g stroke="currentColor" fill="none">
+              <path d="M210 130 L80 50" stroke-dasharray="3 5" opacity=".45"/>
+              <path d="M210 130 L340 60" stroke-width="2"/>
+              <path d="M210 130 L120 215" stroke-dasharray="3 5" opacity=".45"/>
+              <path d="M340 60 L370 170" opacity=".35"/>
+            </g>
+            <rect x="160" y="112" width="100" height="36" rx="3" fill="var(--ink)"/>
+            <text x="210" y="135" text-anchor="middle" fill="var(--paper)" font-style="italic">new note</text>
+            <g fill="var(--paper)" stroke="var(--line)">
+              <rect x="30" y="32" width="100" height="36" rx="3"/><rect x="280" y="42" width="120" height="36" rx="3" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="70" y="197" width="100" height="36" rx="3"/><rect x="320" y="160" width="96" height="32" rx="3"/>
+            </g>
+            <text x="80" y="55" text-anchor="middle" opacity=".6">Cooking</text>
+            <text x="340" y="65" text-anchor="middle" font-weight="600">Web frontend</text>
+            <text x="120" y="220" text-anchor="middle" opacity=".6">Fitness</text>
+            <text x="368" y="181" text-anchor="middle" font-size="13" opacity=".6">Rust</text>
+            <g font-family="JetBrains Mono, monospace" font-size="11" opacity=".75">
+              <text x="128" y="86">0.21</text><text x="282" y="104">0.58</text><text x="148" y="182">0.18</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section id="claude">
+    <div class="wrap">
+      <div class="head">
+        <div class="kicker">Projects, run by Claude</div>
+        <h2>Tell Claude what you did. The board keeps itself.</h2>
+        <p>BrainDump comes with an MCP server. Connect it to Claude Desktop or Claude Code once, and Claude can set statuses, write tech-stack and how-it-works files, log your work and pull in ideas you wrote down months ago.</p>
+      </div>
+      <div class="claude">
+        <div class="sheet chat">
+          <div class="who">You</div>
+          <div class="msg you">Finished auth on Weather bot. Mark it active, log it, and write up the tech stack from the repo.</div>
+          <div class="who">Claude</div>
+          <div class="call"><b>set_status</b>(Weather bot, active)<br><b>log_activity</b>(Weather bot, "auth done")<br><b>write_project_doc</b>(Weather bot, tech-stack, …)</div>
+          <div class="msg bot">Done. Weather bot is now <b>active</b>, the auth work is logged, and the tech stack (Node, discord.js, OpenWeather API) is in its file. You also have two older ideas about rain alerts that could fit this project.</div>
+        </div>
+        <div class="sheet tools">
+          <h3>Small tools, so it costs few credits</h3>
+          <p>Search and filing run locally for free. The tools return one-line summaries and only send a whole file when Claude asks for it. A check-in prompt updates only what changed.</p>
+          <div class="toolgrid">
+            <span>capture_note</span><span>search</span>
+            <span>list_projects</span><span>get_project</span>
+            <span>set_status</span><span>log_activity</span>
+            <span>write_project_doc</span><span>related_ideas</span>
+            <span>scan_folders</span><span>import_project</span>
+            <span>review_inbox</span><span>create_branch</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section>
+    <div class="wrap two">
+      <div class="head" style="margin:0">
+        <div class="kicker">Templates</div>
+        <h2>Every project starts with the right pages.</h2>
+        <p>The default Project template has <i>idea-raw</i>, <i>plan</i>, <i>tech-stack</i> and <i>how-it-works</i>. Make your own sets, such as <i>Research</i> with question, sources and findings. Claude can also add a new page whenever you need one.</p>
+        <p style="margin-top:14px">Want projects you already have? Ask Claude to <b>scan your laptop</b>. It finds git repos and project folders and brings in their README and detected stack.</p>
+      </div>
+      <div class="stack" aria-hidden="true">
+        <div class="sheet s1"><div class="slot">IDEA-RAW</div><h4>Weather bot</h4><p>Ping the server when it's about to rain…</p></div>
+        <div class="sheet s2"><div class="slot">PLAN</div><h4>Milestones</h4><p>1. Auth  2. Forecast cron  3. Alerts</p></div>
+        <div class="sheet s3"><div class="slot">TECH-STACK</div><h4>Built with</h4><p>Node · discord.js · OpenWeather</p></div>
+        <div class="sheet s4"><div class="slot">HOW-IT-WORKS</div><h4>Flow</h4><p>Cron → fetch → diff → post to channel</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section>
+    <div class="wrap">
+      <div class="head">
+        <div class="kicker">Yours, on your machine</div>
+        <h2>No account. No cloud. One file.</h2>
+      </div>
+      <div class="facts">
+        <div class="fact"><div class="big">1 file</div><p>Everything lives in a single SQLite database in your AppData folder. Back it up by copying it.</p></div>
+        <div class="fact"><div class="big">$0</div><p>Embedding, search and filing run on your CPU. The model downloads once (about 440 MB), then works offline.</p></div>
+        <div class="fact"><div class="big">Live</div><p>When Claude changes something through MCP, the open app updates within a second.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="get" style="padding-top:20px">
+    <div class="wrap">
+      <div class="sheet get">
+        <div>
+          <div class="kicker">Get it</div>
+          <h2>Start dumping.</h2>
+          <p>BrainDump runs on Windows. Build it from source with Node.js. Then open <b>Settings → Connect Claude</b> to add it to Claude Desktop or Claude Code with one click.</p>
+          <a class="btn primary" href="#get" id="copy">Copy commands</a>
+        </div>
+        <pre class="term" id="cmds"><span class="c"># build and run</span>
+<span class="p">&gt; </span>npm install
+<span class="p">&gt; </span>npm run build
+<span class="p">&gt; </span>npm start
+
+<span class="c"># or a Windows installer</span>
+<span class="p">&gt; </span>npm run dist</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#" style="font-size:18px"><span class="dot" aria-hidden="true"></span><span>Brain<i>Dump</i></span></a>
+    <span>A local second brain with a project board that keeps itself.</span>
+  </div>
+</footer>
+
+<script>
+  // ---- theme toggle ----
+  const root = document.documentElement;
+  const toggles = document.querySelectorAll('.toggle button');
+  function paintToggle() { toggles.forEach(b => b.setAttribute('aria-checked', String(b.dataset.t === root.dataset.theme))); }
+  toggles.forEach(b => b.addEventListener('click', () => {
+    root.dataset.theme = b.dataset.t;
+    try { localStorage.setItem('bd-site-theme', b.dataset.t); } catch (e) {}
+    paintToggle();
+  }));
+  paintToggle();
+
+  // ---- screenshot tabs ----
+  const captions = {
+    capture: 'Type a thought and press Enter. A note on CSS grid lands in Programming / Web frontend without you choosing.',
+    graph: 'Your topics as a graph. Click a branch to edit its description, or drag notes onto it to move them.',
+    projects: 'The board after one message to Claude: Weather bot moved to Active on its own.',
+  };
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    const s = b.dataset.s;
+    document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('.shot').forEach(img => img.classList.toggle('on', img.dataset.s === s));
+    document.getElementById('bar-title').textContent = 'BrainDump — ' + b.textContent;
+    document.getElementById('caption').textContent = captions[s];
+  }));
+
+  // ---- copy commands ----
+  document.getElementById('copy').addEventListener('click', async (e) => {
+    e.preventDefault();
+    const text = 'npm install\nnpm run build\nnpm start';
+    try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied ✓'; }
+    catch (err) { e.target.textContent = 'Select the commands →'; }
+    setTimeout(() => (e.target.textContent = 'Copy commands'), 1800);
+  });
+
+  // ---- notebook: notes type themselves, then get stamped with a branch ----
+  const notes = [
+    ['Carbonara: guanciale, pecorino, no cream', 'Cooking'],
+    ['Use CSS grid for the dashboard layout', 'Programming / Web frontend'],
+    ['Leg day: 5x5 squats then deadlifts', 'Fitness'],
+    ['Fix the lifetime error in my &str struct', 'Programming / Rust'],
+    ['Call mom on Sunday', 'Inbox'],
+  ];
+  const page = document.getElementById('page');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function entry(text, branch) {
+    const d = document.createElement('div');
+    d.className = 'entry';
+    d.innerHTML = '<span class="txt"></span><span class="filed"></span>';
+    const f = d.querySelector('.filed');
+    f.textContent = branch === 'Inbox' ? '↳ Inbox' : '→ ' + branch;
+    if (branch === 'Inbox') f.classList.add('inbox');
+    page.appendChild(d);
+    return d;
+  }
+  async function run() {
+    if (reduced) {
+      notes.forEach(([t, b]) => { const d = entry(t, b); d.querySelector('.txt').textContent = t; d.classList.add('done'); });
+      return;
+    }
+    for (;;) {
+      page.querySelectorAll('.entry').forEach(e => e.remove());
+      for (const [t, b] of notes) {
+        const d = entry(t, b);
+        const txt = d.querySelector('.txt');
+        for (let i = 1; i <= t.length; i++) { txt.textContent = t.slice(0, i); await sleep(28 + Math.random() * 40); }
+        await sleep(350);
+        d.classList.add('done');
+        await sleep(650);
+      }
+      await sleep(3200);
+    }
+  }
+  run();
+</script>
+</body>
+</html>

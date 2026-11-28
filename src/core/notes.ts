@@ -1,6 +1,7 @@
 import { DB, now } from './db';
 import { embed, embedQuery, toBlob } from './embed';
 import { noteText } from './maintenance';
+import { detectKind } from './kind';
 import { branchPath, createBranch, refreshBranchVector, setVec } from './graph';
 import { applyPlacement, decide, maybeSuggestBranch, NewBranchSuggestion, rerouteInbox } from './router';
 
@@ -40,13 +41,14 @@ export async function addNote(
   if (!text) throw new Error('Note is empty');
   const title = input.title?.trim() || deriveTitle(text);
   const v = await embed(noteText(title, text));
+  const kind = !input.kind || input.kind === 'auto' ? await detectKind(text, v) : input.kind;
   const result = db.transaction(() => {
     const t = now();
     const r = db
       .prepare(
         'INSERT INTO notes(branch_id, project_id, title, body, kind, embedding, created_at, updated_at) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?)',
       )
-      .run(input.projectId ?? null, title, text, input.kind ?? 'note', toBlob(v), t, t);
+      .run(input.projectId ?? null, title, text, kind, toBlob(v), t, t);
     const id = Number(r.lastInsertRowid);
     setVec(db, 'note_vec', id, v);
     const p =

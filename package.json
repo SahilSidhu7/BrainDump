@@ -13,7 +13,7 @@
     "mcp:smoke": "node scripts/build-mcp.mjs && node scripts/mcp-smoke.mjs",
     "typecheck": "tsc --noEmit -p .",
     "postinstall": "electron-builder install-app-deps",
-    "dist": "npm run build && electron-builder --win"
+    "dist": "npm run build && electron-builder --win --publish never"
   },
   "build": {
     "appId": "com.braindump.app",
@@ -30,13 +30,36 @@
       "out/mcp/**"
     ],
     "win": {
-      "target": "nsis"
-    }
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BrainDump",
+      "artifactName": "BrainDump-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://example.com/braindump/"
+      }
+    ]
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "better-sqlite3": "^13.2.0",
+    "electron-updater": "^6.8.11",
     "sqlite-vec": "^0.1.9",
     "zod": "^4.6.7"
   },

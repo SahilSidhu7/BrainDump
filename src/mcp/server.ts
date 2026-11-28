@@ -64,7 +64,7 @@ tool(
   {
     text: z.string().describe('The note content (markdown ok)'),
     title: z.string().optional(),
-    kind: z.enum(['note', 'idea', 'log', 'task']).optional(),
+    kind: z.enum(['auto', 'note', 'idea', 'log', 'task']).optional().describe('Leave out (or "auto") to detect it from the text'),
     project: z.string().optional().describe('Project name to link the note to'),
     branch: z.string().optional().describe('Force a branch (name or id) instead of auto-filing'),
   },
@@ -77,7 +77,7 @@ tool(
       branchId = b.id;
     }
     const r = await addNote(db, { text: a.text, title: a.title, kind: a.kind, projectId, branchId });
-    let out = `Saved note #${r.note.id} -> ${r.path}${r.score != null ? ` (match ${r.score.toFixed(2)})` : ''}`;
+    let out = `Saved ${r.note.kind} #${r.note.id} -> ${r.path}${r.score != null ? ` (match ${r.score.toFixed(2)})` : ''}`;
     if (r.related.length) out += `; also related: ${r.related.join(', ')}`;
     if (r.suggestionId) out += `. Inbox cluster found: suggestion #${r.suggestionId} proposes a new branch (see review_inbox).`;
     return out;

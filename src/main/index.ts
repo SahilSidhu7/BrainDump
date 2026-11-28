@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { dataDir, defaultDbPath, ensureIndex, openDb, warmup } from '../core';
 import { makeApi, READ_ONLY } from './api';
+import { setupUpdates } from './updates';
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -166,7 +167,8 @@ ipcMain.handle('bd:call', async (_e, method: string, args: unknown[]) => {
 
 // Pick up writes made by the MCP server (a separate process) and refresh the UI.
 let lastVersion = db.pragma('data_version', { simple: true });
-setInterval(() => {
+const watcher = setInterval(() => {
+  if (!db.open) return;
   const v = db.pragma('data_version', { simple: true });
   if (v !== lastVersion) {
     lastVersion = v;
@@ -178,6 +180,14 @@ app.on('second-instance', () => showMain());
 
 app.whenReady().then(async () => {
   await ensureIndex(db).catch((e) => console.error('re-index failed', e));
+  setupUpdates(db, (version) => {
+    tray?.setToolTip(`BrainDump: version ${version} is available`);
+    tray?.displayBalloon({
+      title: 'BrainDump update available',
+      content: `Version ${version} is ready to download. Open Settings to update.`,
+      iconType: 'info',
+    });
+  });
   createMain();
   warmup();
   tray = new Tray(appIcon(16));
@@ -191,6 +201,7 @@ app.whenReady().then(async () => {
     ]),
   );
   tray.on('click', () => showMain());
+  tray.on('balloon-click', () => showMain('settings'));
   if (!globalShortcut.register('CommandOrControl+Shift+Space', toggleCapture)) {
     console.error('Could not register Ctrl+Shift+Space (in use by another app)');
   }
@@ -199,6 +210,7 @@ app.whenReady().then(async () => {
 app.on('before-quit', () => { quitting = true; });
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  clearInterval(watcher);
   db.close();
 });
 app.on('window-all-closed', () => { /* stay in tray */ });

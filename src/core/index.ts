@@ -7,3 +7,4 @@ export * from './projects';
 export * from './templates';
 export * from './scanner';
 export * from './maintenance';
+export * from './kind';

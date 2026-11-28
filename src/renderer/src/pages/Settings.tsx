@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, bridge, Candidate, useLive } from '../api';
+import { api, bridge, Candidate, useLive, useUpdate } from '../api';
 import { useAction, useToast } from '../components';
 
 type McpInfo = {
@@ -65,6 +65,8 @@ export function Settings() {
           Try: "add this idea to BrainDump", "what's the status of my projects?", "mark X as paused, I'm blocked on Y", "write the tech stack for X from this repo", or use the <b>project_checkin</b> prompt.
         </p>
       </section>
+
+      <UpdatesSection />
 
       <ScanSection roots={roots} />
 
@@ -213,6 +215,101 @@ function ScanSection({ roots }: { roots: string[] }) {
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+function UpdatesSection() {
+  const u = useUpdate();
+  const [feed, setFeed] = useState<string | null>(null);
+  const run = useAction();
+  if (!u) return null;
+  const busy = u.phase === 'checking' || u.phase === 'downloading';
+  const status = (() => {
+    switch (u.phase) {
+      case 'checking': return 'Checking...';
+      case 'none': return 'You have the latest version.';
+      case 'available': return u.skipped ? `Version ${u.version} is available (you skipped it).` : `Version ${u.version} is available.`;
+      case 'downloading': return `Downloading ${u.version}... ${u.percent ?? 0}%`;
+      case 'downloaded': return `Version ${u.version} is downloaded. Restart to install it.`;
+      case 'error': return `Update check failed: ${u.message}`;
+      case 'disabled': return u.message ?? '';
+      default: return u.lastChecked ? '' : 'Not checked yet.';
+    }
+  })();
+  const feedValue = feed ?? u.feed;
+
+  return (
+    <section className="card space-y-3 p-5">
+      <div className="flex items-baseline gap-3">
+        <h2 className="font-semibold">Updates</h2>
+        <span className="text-sm text-dim">You have version <span className="font-mono text-ink">{u.current}</span></span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button className="btn" disabled={busy} onClick={run(async () => { await bridge.sys('updateCheck'); })}>
+          Check for updates
+        </button>
+        {u.phase === 'available' && (
+          <>
+            <button className="btn-primary" onClick={run(async () => { await bridge.sys('updateDownload'); })}>
+              Download {u.version}
+            </button>
+            {!u.skipped && (
+              <button className="btn-ghost text-xs" onClick={run(async () => { await bridge.sys('updateSkip'); })}>
+                Skip this version
+              </button>
+            )}
+          </>
+        )}
+        {u.phase === 'downloaded' && (
+          <button className="btn-primary" onClick={() => void bridge.sys('updateInstall')}>Restart and install</button>
+        )}
+        <span className={`text-sm ${u.phase === 'error' ? 'text-ink underline decoration-dotted' : 'text-dim'}`} role="status">
+          {status}
+        </span>
+      </div>
+      {u.phase === 'downloading' && (
+        <div className="h-1.5 overflow-hidden rounded-sm bg-panel2">
+          <div className="h-full bg-ink transition-[width]" style={{ width: `${u.percent ?? 0}%` }} />
+        </div>
+      )}
+      {u.notes && (u.phase === 'available' || u.phase === 'downloaded') && (
+        <pre className="input max-h-40 overflow-auto whitespace-pre-wrap font-sans text-xs">{u.notes}</pre>
+      )}
+
+      <label className="flex items-center gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="accent-black"
+          checked={u.auto}
+          onChange={run(async (e: React.ChangeEvent<HTMLInputElement>) => { await bridge.sys('updateConfig', { auto: e.target.checked }); })}
+        />
+        Check for updates automatically and tell me when one is out
+        <span className="text-xs text-dim">(at startup and every 6 hours)</span>
+      </label>
+
+      <div className="text-sm">
+        <div className="mb-1 text-dim">Update source</div>
+        <div className="flex gap-2">
+          <input
+            className="input font-mono text-xs"
+            placeholder="https://example.com/braindump/"
+            value={feedValue}
+            onChange={(e) => setFeed(e.target.value)}
+          />
+          <button
+            className="btn"
+            disabled={feed === null || feed.trim() === u.feed}
+            onClick={run(async () => { await bridge.sys('updateConfig', { feed: feedValue }); setFeed(null); })}
+          >
+            Save
+          </button>
+        </div>
+        <div className="mt-1 text-xs text-dim">
+          The web folder you upload each release to: latest.yml, the Setup .exe and its .blockmap from <code>dist/</code>.
+        </div>
+      </div>
     </section>
   );
 }

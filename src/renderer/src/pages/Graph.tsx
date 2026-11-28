@@ -3,6 +3,7 @@ import { Background, Controls, Edge, Handle, MiniMap, Node, NodeProps, Position,
 import '@xyflow/react/dist/style.css';
 import { api, Branch, useLive } from '../api';
 import { BranchSelect, NoteModal, NoteRow, useAction, useToast } from '../components';
+import { GRAPH_COLORS, useTheme } from '../theme';
 
 type BranchData = { label: string; count: number; description: string; inbox?: boolean; selected?: boolean; onDropNote: (noteId: number) => void };
 
@@ -63,6 +64,8 @@ function layout(branches: Branch[]): Map<number, { x: number; y: number }> {
 }
 
 export function Graph() {
+  const [theme] = useTheme();
+  const gc = GRAPH_COLORS[theme];
   const [branches] = useLive(() => api.listBranches(), []);
   const [edges] = useLive(() => api.listEdges(), []);
   const [counts] = useLive(() => api.counts(), []);
@@ -101,20 +104,20 @@ export function Graph() {
         id: `t${b.id}`,
         source: String(b.parent_id),
         target: String(b.id),
-        style: { stroke: '#a8a398', strokeWidth: 2 },
+        style: { stroke: gc.tree, strokeWidth: 2 },
       })),
       ...(edges ?? []).map((e) => ({
         id: `r${e.src_id}-${e.dst_id}`,
         source: String(e.src_id),
         target: String(e.dst_id),
         animated: true,
-        style: { stroke: '#141414', strokeDasharray: '4 4', strokeWidth: Math.min(1 + e.weight * 0.5, 4), opacity: 0.6 },
+        style: { stroke: gc.related, strokeDasharray: '4 4', strokeWidth: Math.min(1 + e.weight * 0.5, 4), opacity: 0.6 },
         label: e.weight > 1 ? String(e.weight) : undefined,
       })),
     ];
     return { nodes, flowEdges };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branches, edges, counts, selected]);
+  }, [branches, edges, counts, selected, theme]);
 
   return (
     <div className="flex h-full">
@@ -124,7 +127,7 @@ export function Graph() {
           nodes={nodes}
           edges={flowEdges}
           nodeTypes={nodeTypes}
-          forceColorMode="light"
+          forceColorMode={theme}
           fitView
           minZoom={0.2}
           nodesConnectable={false}
@@ -132,9 +135,9 @@ export function Graph() {
           onPaneClick={() => setSelected(null)}
           proOptions={{ hideAttribution: true }}
         >
-          <Background variant={BackgroundVariant.Dots} gap={22} color="#c9c5bb" />
+          <Background variant={BackgroundVariant.Dots} gap={22} color={gc.dots} bgColor="var(--color-bg)" />
           <Controls showInteractive={false} />
-          <MiniMap pannable zoomable maskColor="#efede7cc" nodeColor="#d8d4ca" />
+          <MiniMap pannable zoomable maskColor={gc.mask} nodeColor={gc.node} bgColor="var(--color-panel)" />
         </ReactFlow>)}
         <div className="absolute top-3 left-3 flex gap-2">
           <button className="btn-primary" onClick={() => { setCreating(true); setSelected(null); }}>+ Branch</button>

@@ -30,7 +30,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto rounded-sm border px-4 py-3 text-sm shadow-[3px_3px_0_rgb(0_0_0/0.85)] ${
+            className={`pointer-events-auto rounded-sm border px-4 py-3 text-sm shadow-[3px_3px_0_var(--hard-shadow)] ${
               t.tone === 'err' ? 'border-2 border-ink bg-panel font-medium' : 'border-ink/60 bg-panel'
             }`}
           >

@@ -7,7 +7,7 @@ type Saved = Awaited<ReturnType<typeof api.addNote>>;
 /** The capture box: Enter saves (Shift+Enter for a new line). The note is filed by meaning. */
 export function CaptureBox({ compact, onSaved }: { compact?: boolean; onSaved?: (r: Saved) => void }) {
   const [text, setText] = useState('');
-  const [kind, setKind] = useState('note');
+  const [kind, setKind] = useState('auto');
   const [projectId, setProjectId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -48,6 +48,7 @@ export function CaptureBox({ compact, onSaved }: { compact?: boolean; onSaved?: 
       />
       <div className="flex items-center gap-2 border-t border-line pt-2">
         <select className="input w-auto py-1" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="auto">✦ Auto</option>
           <option value="note">Note</option>
           <option value="idea">Idea</option>
           <option value="task">Task</option>
@@ -69,6 +70,7 @@ export function SavedToast({ r }: { r: Saved }) {
   return (
     <div>
       <div>
+        {r.note.kind !== 'note' && <span className="chip mr-1.5 capitalize">{r.note.kind}</span>}
         Filed under <b className="text-accent2">{moved ?? r.path}</b>
         {r.score != null && !moved && <span className="text-dim"> · match {(r.score * 100).toFixed(0)}%</span>}
       </div>

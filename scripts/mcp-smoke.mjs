@@ -32,10 +32,20 @@ const call = async (name, args = {}) => {
 
 await call('create_branch', { name: 'Web dev', description: 'websites, frontend, CSS, React, HTML' });
 await call('capture_note', { text: 'Use CSS grid for the dashboard layout instead of flexbox' });
+// Auto type: no kind given, so it is detected from the text.
+for (const text of ['Renew the domain before it expires on Friday', 'An app that turns voice memos into branch notes', 'Shipped the update checker today', 'bge-base embeddings are 768-dimensional']) {
+  const r = await call('capture_note', { text });
+  const id = /#(\d+)/.exec(r.content[0].text)?.[1];
+  if (id) await call('get_note', { id: Number(id) });
+}
+await call('search', { query: 'voice memo app' });
+await call('review_inbox');
 await call('upsert_project', { name: 'BrainDump', summary: 'Second brain + project tracker', status: 'planning' });
 await call('write_project_doc', { project: 'braindump', slot: 'tech-stack', markdown: 'Electron, SQLite, sqlite-vec' });
 await call('set_status', { project: 'BrainDump', status: 'active', reason: 'MVP started' });
+await call('log_activity', { project: 'BrainDump', text: 'Added installer and auto-updates' });
 await call('get_project', { project: 'BrainDump', slots: ['tech-stack'] });
+await call('related_ideas', { project: 'BrainDump', k: 3 });
 await call('scan_folders', { roots: [path.resolve('..')], depth: 1 });
 await call('list_projects');
 await call('list_branches');

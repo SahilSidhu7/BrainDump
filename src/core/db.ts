@@ -33,6 +33,9 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   clusterThreshold: '0.50',
   clusterMin: '3',
   scanRoots: JSON.stringify([]),
+  updateAuto: '1',
+  updateFeed: '',
+  updateSkip: '',
 };
 
 export interface TemplateSlot {

@@ -1,0 +1,5 @@
+# Only used by `npm run dev` with BD_UPDATE_DEV=1 to test the update flow.
+# The real feed URL comes from Settings → Updates.
+provider: generic
+url: http://127.0.0.1:4322/
+updaterCacheDirName: braindump-updater

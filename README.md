@@ -8,6 +8,8 @@ A local desktop "second brain". It files everything you write into a graph of to
 - **Projects without upkeep:** every project has a status (idea, planning, active, paused, done or archived), template files (idea-raw, plan, tech-stack, how-it-works and any others you add), an activity log, and "related ideas" pulled from your graph. Claude keeps this up to date through MCP.
 - **Templates:** define your own sets of files, for example *Research* = question, sources, findings.
 - **Laptop scan:** finds git repos and projects (package.json, pyproject, Cargo, go.mod, ...) and imports their README and detected tech stack.
+- **Auto type:** captures default to *Auto*, which marks each one as a note, idea, task or log from its wording and meaning (you can still pick one by hand, or start with `idea:`, `todo:` and so on).
+- **Paper or Ink:** a black-and-white notebook look, with a Paper (light) / Ink (dark) switch at the bottom of the sidebar. The first time, it follows your system theme.
 - **Cheap on credits:** embedding, search and filing all run locally and for free. The MCP tools return short summaries and only send full file bodies when Claude asks for them.
 
 Everything is stored locally in one SQLite file (`%APPDATA%\BrainDump\braindump.db`) using sqlite-vec for vectors. The embedding model is `bge-base-en-v1.5`, which runs on your CPU. It downloads once, about 440 MB, then works offline.
@@ -20,6 +22,20 @@ npm run dev        # app with hot reload (also builds the MCP server)
 ```
 
 Or `npm run build` followed by `npm start`. Closing the window keeps BrainDump in the tray. Use the tray menu's **Quit** to exit.
+
+## Install and updates
+
+`npm run dist` builds the Windows installer in `dist/`: `BrainDump-Setup-<version>.exe`, plus `latest.yml` and a `.blockmap` used for updates. The installer is per-user (no admin rights), lets you pick the folder, and adds Start menu and desktop shortcuts. It is not code-signed, so Windows SmartScreen will warn on first run (More info → Run anyway).
+
+**Shipping an update:**
+
+1. Bump `version` in `package.json`, then run `npm run dist`.
+2. Upload `latest.yml`, the Setup `.exe` and its `.blockmap` to any static web folder (GitHub Pages, S3, Netlify, your own server).
+3. In the app, open **Settings → Updates** and set *Update source* to that folder's URL (once per install).
+
+With *Check for updates automatically* on (the default), BrainDump checks 15 seconds after it starts and then every 6 hours. When a new version is out, a card appears in the sidebar and the tray shows a notification. *Update* downloads it in the background; *Restart* installs it and reopens the app. You can also check by hand, read the release notes, or skip a version in Settings. If you don't press Restart, the update installs the next time you quit.
+
+To try the flow without installing: `BD_UPDATE_DEV=1 npm run dev` (uses `dev-app-update.yml`).
 
 ## Connect Claude
 
@@ -70,6 +86,8 @@ npm run typecheck
 npm run mcp:smoke  # spawns the MCP server against a temp DB and calls the main tools
 npm run dist       # Windows installer via electron-builder
 ```
+
+The promotional page lives in `site/`. It is a single static `index.html` plus screenshots, so you can host it anywhere (GitHub Pages, Netlify, ...). Preview it locally with `node scripts/serve-site.mjs`, which serves it on http://localhost:4321.
 
 ```
 src/core/      shared logic (no Electron): db, embed, graph, router, notes, projects, templates, scanner, maintenance

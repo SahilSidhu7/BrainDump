@@ -6,7 +6,32 @@ type Bridge = {
   sys: (channel: string, ...args: unknown[]) => Promise<unknown>;
   onChange: (cb: () => void) => () => void;
   onNavigate: (cb: (route: string) => void) => () => void;
+  onUpdate: (cb: (state: UpdateState) => void) => () => void;
 };
+
+export type UpdateState = {
+  phase: 'idle' | 'checking' | 'none' | 'disabled' | 'available' | 'downloading' | 'downloaded' | 'error';
+  message?: string;
+  version?: string;
+  notes?: string;
+  percent?: number;
+  skipped?: boolean;
+  current: string;
+  lastChecked: number | null;
+  auto: boolean;
+  feed: string;
+  enabled: boolean;
+};
+
+/** Live update status from the main process. */
+export function useUpdate(): UpdateState | null {
+  const [s, setS] = useState<UpdateState | null>(null);
+  useEffect(() => {
+    void bridge.sys('updateState').then((x) => setS(x as UpdateState));
+    return bridge.onUpdate(setS);
+  }, []);
+  return s;
+}
 export const bridge = (window as unknown as { bd: Bridge }).bd;
 
 /** Typed proxy: api.listProjects() etc. are forwarded to the main process. */
@@ -45,12 +70,12 @@ export function useLive<T>(load: () => Promise<T>, deps: unknown[] = []): [T | u
 
 export const STATUSES = ['idea', 'planning', 'active', 'paused', 'done', 'archived'] as const;
 export const STATUS_COLOR: Record<string, string> = {
-  idea: '#9a958c',
-  planning: '#5e5a53',
-  active: '#141414',
-  paused: '#b8b3a8',
-  done: '#d8d4ca',
-  archived: '#ebe8e1',
+  idea: 'var(--st-idea)',
+  planning: 'var(--st-planning)',
+  active: 'var(--st-active)',
+  paused: 'var(--st-paused)',
+  done: 'var(--st-done)',
+  archived: 'var(--st-archived)',
 };
 
 export function ago(ms: number): string {
