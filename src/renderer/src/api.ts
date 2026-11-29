@@ -20,6 +20,7 @@ export type UpdateState = {
   lastChecked: number | null;
   auto: boolean;
   feed: string;
+  defaultFeed: string;
   enabled: boolean;
 };
 

@@ -1,7 +1,17 @@
 {
   "name": "braindump",
   "version": "0.1.0",
-  "description": "Local second brain: semantic note graph + Claude-managed projects via MCP",
+  "description": "Local second brain for Windows: notes file themselves by meaning, and Claude keeps your projects up to date over MCP",
+  "license": "Apache-2.0",
+  "author": "Sahil Sidhu",
+  "homepage": "https://braindump.sahilsidhu.pro",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SahilSidhu7/BrainDump.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SahilSidhu7/BrainDump/issues"
+  },
   "main": "out/main/index.js",
   "type": "commonjs",
   "scripts": {
@@ -13,7 +23,8 @@
     "mcp:smoke": "node scripts/build-mcp.mjs && node scripts/mcp-smoke.mjs",
     "typecheck": "tsc --noEmit -p .",
     "postinstall": "electron-builder install-app-deps",
-    "dist": "npm run build && electron-builder --win --publish never"
+    "dist": "npm run build && electron-builder --win --publish never",
+    "site:deploy": "wrangler pages deploy site --project-name braindump --branch main"
   },
   "build": {
     "appId": "com.braindump.app",
@@ -44,16 +55,17 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "BrainDump",
-      "artifactName": "BrainDump-Setup-${version}.${ext}",
+      "artifactName": "BrainDump-Setup.${ext}",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true
     },
     "publish": [
       {
         "provider": "generic",
-        "url": "https://example.com/braindump/"
+        "url": "https://github.com/SahilSidhu7/BrainDump/releases/latest/download/"
       }
-    ]
+    ],
+    "copyright": "Copyright 2026 Sahil Sidhu"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
@@ -82,7 +94,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
   },
   "allowScripts": {
     "better-sqlite3@13.2.0": true,

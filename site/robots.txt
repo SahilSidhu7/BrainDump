@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://braindump.sahilsidhu.pro/sitemap.xml

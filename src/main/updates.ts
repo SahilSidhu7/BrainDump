@@ -15,6 +15,8 @@ export type UpdateState =
   | { phase: 'error'; message: string };
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
+/** Official releases. A custom "Update source" in Settings overrides it. */
+export const DEFAULT_FEED = 'https://github.com/SahilSidhu7/BrainDump/releases/latest/download/';
 
 export function setupUpdates(db: DB, onAvailable: (version: string) => void) {
   let state: UpdateState = { phase: 'idle' };
@@ -38,6 +40,7 @@ export function setupUpdates(db: DB, onAvailable: (version: string) => void) {
     lastChecked,
     auto: getSetting(db, 'updateAuto') === '1',
     feed: getSetting(db, 'updateFeed'),
+    defaultFeed: DEFAULT_FEED,
     enabled,
   });
   const notes = (i: UpdateInfo) =>
@@ -58,8 +61,7 @@ export function setupUpdates(db: DB, onAvailable: (version: string) => void) {
 
   async function check(manual: boolean) {
     if (!enabled) return send({ phase: 'disabled', message: 'Updates work in the installed app, not in dev mode.' });
-    const feed = getSetting(db, 'updateFeed').trim();
-    if (!feed) return send({ phase: 'disabled', message: 'No update source set yet.' });
+    const feed = getSetting(db, 'updateFeed').trim() || DEFAULT_FEED;
     if (!manual && (state.phase === 'downloading' || state.phase === 'downloaded')) return;
     autoUpdater.setFeedURL({ provider: 'generic', url: feed });
     send({ phase: 'checking' });

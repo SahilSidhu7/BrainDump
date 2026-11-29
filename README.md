@@ -1,5 +1,13 @@
 # BrainDump
 
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-141414)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/SahilSidhu7/BrainDump?color=141414)](https://github.com/SahilSidhu7/BrainDump/releases/latest)
+[![Website](https://img.shields.io/badge/site-braindump.sahilsidhu.pro-141414)](https://braindump.sahilsidhu.pro)
+
+**[Download for Windows](https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe)** · [Website](https://braindump.sahilsidhu.pro) · [Report a bug](https://github.com/SahilSidhu7/BrainDump/issues)
+
+![BrainDump capture page](site/assets/light-capture.png)
+
 A local desktop "second brain". It files everything you write into a graph of topics by meaning, and it keeps a project board that Claude maintains for you over MCP.
 
 - **Capture anything:** type a note in the app or press **Ctrl+Shift+Space** from anywhere. A local embedding model files it into the best matching branch, or into the Inbox if nothing fits.
@@ -14,7 +22,11 @@ A local desktop "second brain". It files everything you write into a graph of to
 
 Everything is stored locally in one SQLite file (`%APPDATA%\BrainDump\braindump.db`) using sqlite-vec for vectors. The embedding model is `bge-base-en-v1.5`, which runs on your CPU. It downloads once, about 440 MB, then works offline.
 
-## Run it
+## Install
+
+Download **BrainDump-Setup.exe** from the [latest release](https://github.com/SahilSidhu7/BrainDump/releases/latest) and run it. It installs for your user only, so no admin rights are needed. The installer isn't code-signed yet, so Windows SmartScreen may warn you: choose **More info → Run anyway**. BrainDump then keeps itself up to date from GitHub Releases.
+
+## Run from source
 
 ```powershell
 npm install
@@ -25,13 +37,15 @@ Or `npm run build` followed by `npm start`. Closing the window keeps BrainDump i
 
 ## Install and updates
 
-`npm run dist` builds the Windows installer in `dist/`: `BrainDump-Setup-<version>.exe`, plus `latest.yml` and a `.blockmap` used for updates. The installer is per-user (no admin rights), lets you pick the folder, and adds Start menu and desktop shortcuts. It is not code-signed, so Windows SmartScreen will warn on first run (More info → Run anyway).
+`npm run dist` builds the Windows installer in `dist/`: `BrainDump-Setup.exe`, plus `latest.yml` and a `.blockmap` used for updates. The installer is per-user (no admin rights), lets you pick the folder, and adds Start menu and desktop shortcuts. It is not code-signed, so Windows SmartScreen will warn on first run (More info → Run anyway).
 
 **Shipping an update:**
 
 1. Bump `version` in `package.json`, then run `npm run dist`.
-2. Upload `latest.yml`, the Setup `.exe` and its `.blockmap` to any static web folder (GitHub Pages, S3, Netlify, your own server).
-3. In the app, open **Settings → Updates** and set *Update source* to that folder's URL (once per install).
+2. Create a GitHub release tagged `v<version>` and attach `dist/latest.yml`, `dist/BrainDump-Setup.exe` and `dist/BrainDump-Setup.exe.blockmap`:
+   `gh release create v<version> dist/latest.yml dist/BrainDump-Setup.exe dist/BrainDump-Setup.exe.blockmap --generate-notes`
+
+Installed apps read `releases/latest/download/latest.yml` from this repo. A fork can point at its own feed, either by changing `DEFAULT_FEED` in `src/main/updates.ts` or by setting **Settings → Updates → Update source** to any web folder holding those three files.
 
 With *Check for updates automatically* on (the default), BrainDump checks 15 seconds after it starts and then every 6 hours. When a new version is out, a card appears in the sidebar and the tray shows a notification. *Update* downloads it in the background; *Restart* installs it and reopens the app. You can also check by hand, read the release notes, or skip a version in Settings. If you don't press Restart, the update installs the next time you quit.
 
@@ -87,7 +101,7 @@ npm run mcp:smoke  # spawns the MCP server against a temp DB and calls the main 
 npm run dist       # Windows installer via electron-builder
 ```
 
-The promotional page lives in `site/`. It is a single static `index.html` plus screenshots, so you can host it anywhere (GitHub Pages, Netlify, ...). Preview it locally with `node scripts/serve-site.mjs`, which serves it on http://localhost:4321.
+The website (https://braindump.sahilsidhu.pro) lives in `site/`: a static `index.html` with screenshots, `sitemap.xml`, `robots.txt` and Cloudflare Pages `_headers`. Preview it with `node scripts/serve-site.mjs` (http://localhost:4321) and deploy it with `npm run site:deploy`.
 
 ```
 src/core/      shared logic (no Electron): db, embed, graph, router, notes, projects, templates, scanner, maintenance
@@ -98,3 +112,11 @@ src/mcp/       MCP server (bundled to out/mcp/server.mjs, run with Electron in n
 ```
 
 The native modules (better-sqlite3, onnxruntime) are built for Electron's ABI, so tests and the MCP server run with `ELECTRON_RUN_AS_NODE=1` through Electron's binary instead of your system Node.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 Sahil Sidhu.

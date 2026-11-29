@@ -294,7 +294,7 @@ function UpdatesSection() {
         <div className="flex gap-2">
           <input
             className="input font-mono text-xs"
-            placeholder="https://example.com/braindump/"
+            placeholder={u.defaultFeed}
             value={feedValue}
             onChange={(e) => setFeed(e.target.value)}
           />
@@ -307,7 +307,7 @@ function UpdatesSection() {
           </button>
         </div>
         <div className="mt-1 text-xs text-dim">
-          The web folder you upload each release to: latest.yml, the Setup .exe and its .blockmap from <code>dist/</code>.
+          Leave empty to get official releases from GitHub. To use your own builds, enter the web folder you upload latest.yml, the Setup .exe and its .blockmap to.
         </div>
       </div>
     </section>

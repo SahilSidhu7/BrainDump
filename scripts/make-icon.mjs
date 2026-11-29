@@ -1,9 +1,10 @@
-// Writes build/icon.png (512x512): the same ink-dot-on-paper mark as the tray icon.
+// Writes build/icon.png (512x512, or: node scripts/make-icon.mjs <size> <out.png>): the same ink-dot-on-paper mark as the tray icon.
 // electron-builder turns it into the .ico for the installer and the app.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
-const S = 512;
+const S = Number(process.argv[2] ?? 512);
+const OUT = process.argv[3] ?? 'build/icon.png';
 const raw = Buffer.alloc((S * 4 + 1) * S);
 const c = (S - 1) / 2;
 for (let y = 0; y < S; y++) {
@@ -28,9 +29,9 @@ const chunk = (type, data) => {
 };
 const ihdr = Buffer.alloc(13);
 ihdr.writeUInt32BE(S, 0); ihdr.writeUInt32BE(S, 4); ihdr[8] = 8; ihdr[9] = 6;
-fs.mkdirSync('build', { recursive: true });
-fs.writeFileSync('build/icon.png', Buffer.concat([
+fs.mkdirSync(OUT.replace(/[\/][^\/]*$/, '') || '.', { recursive: true });
+fs.writeFileSync(OUT, Buffer.concat([
   Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
   chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0)),
 ]));
-console.log('wrote build/icon.png');
+console.log('wrote ' + OUT);

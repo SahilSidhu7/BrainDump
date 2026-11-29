@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://braindump.sahilsidhu.pro/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image><image:loc>https://braindump.sahilsidhu.pro/assets/light-capture.png</image:loc></image:image>
+    <image:image><image:loc>https://braindump.sahilsidhu.pro/assets/light-graph.png</image:loc></image:image>
+    <image:image><image:loc>https://braindump.sahilsidhu.pro/assets/light-projects.png</image:loc></image:image>
+    <image:image><image:loc>https://braindump.sahilsidhu.pro/og.png</image:loc></image:image>
+  </url>
+</urlset>
