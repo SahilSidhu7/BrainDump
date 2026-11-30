@@ -1,0 +1,9 @@
+# BrainDump
+
+> BrainDump is a free, open-source (Apache 2.0) AI second brain and note-taking app for Windows 10 and 11. A local embedding model files every note into a graph of topics by meaning, labels it as a note, idea, task or log, and runs offline with no account. A built-in MCP server lets Claude Desktop and Claude Code save notes, search them and keep a project board up to date.
+
+- [Home](https://braindump.sahilsidhu.pro/): features, screenshots, FAQ and download
+- [Alternatives](https://braindump.sahilsidhu.pro/alternatives/): comparison with Obsidian, Notion, Mem and Logseq
+- [Claude MCP server](https://braindump.sahilsidhu.pro/claude-mcp/): setup and the list of MCP tools
+- [Source code](https://github.com/SahilSidhu7/BrainDump)
+- [Download for Windows](https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe)

@@ -3,16 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BrainDump: open-source second brain that files your notes by meaning</title>
-<meta name="description" content="BrainDump is a free, open-source second brain for Windows. Write anything and it files itself into a graph of topics using a local AI model. Claude keeps your project board up to date over MCP.">
+<title>BrainDump: Free AI Second Brain &amp; Notes App for Windows</title>
+<meta name="description" content="BrainDump is a free, open-source AI note-taking app and second brain for Windows. Notes organize themselves by meaning with a local AI model, offline and private. Built-in MCP server lets Claude manage your projects. An Obsidian and Notion alternative.">
 <link rel="canonical" href="https://braindump.sahilsidhu.pro/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="Sahil Sidhu">
 <meta name="theme-color" content="#efede7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="application-name" content="BrainDump">
+<meta name="apple-mobile-web-app-title" content="BrainDump">
+<meta name="keywords" content="second brain, AI note taking app, open source note app, Obsidian alternative, Notion alternative, Mem alternative, local AI notes, offline notes Windows, Claude MCP server, MCP notes, personal knowledge management, PKM, auto organize notes, project tracker">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BrainDump">
 <meta property="og:url" content="https://braindump.sahilsidhu.pro/">
@@ -29,31 +35,88 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "BrainDump",
-  "url": "https://braindump.sahilsidhu.pro/",
-  "description": "A local, open-source second brain for Windows. It files notes into a graph of topics by meaning using an on-device embedding model, and has an MCP server so Claude can keep a project board up to date.",
-  "applicationCategory": "ProductivityApplication",
-  "operatingSystem": "Windows 10, Windows 11",
-  "softwareVersion": "0.1.0",
-  "license": "https://www.apache.org/licenses/LICENSE-2.0",
-  "downloadUrl": "https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe",
-  "codeRepository": "https://github.com/SahilSidhu7/BrainDump",
-  "screenshot": [
-    "https://braindump.sahilsidhu.pro/assets/light-capture.png",
-    "https://braindump.sahilsidhu.pro/assets/light-graph.png",
-    "https://braindump.sahilsidhu.pro/assets/light-projects.png"
-  ],
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD"
-  },
-  "author": {
-    "@type": "Person",
-    "name": "Sahil Sidhu",
-    "url": "https://sahilsidhu.pro"
-  }
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://braindump.sahilsidhu.pro/#website",
+      "url": "https://braindump.sahilsidhu.pro/",
+      "name": "BrainDump",
+      "alternateName": [
+        "BrainDump app",
+        "BrainDump second brain"
+      ],
+      "publisher": {
+        "@id": "https://braindump.sahilsidhu.pro/#org"
+      },
+      "inLanguage": "en"
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://braindump.sahilsidhu.pro/#org",
+      "name": "BrainDump",
+      "url": "https://braindump.sahilsidhu.pro/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://braindump.sahilsidhu.pro/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/SahilSidhu7/BrainDump"
+      ],
+      "founder": {
+        "@type": "Person",
+        "name": "Sahil Sidhu",
+        "url": "https://sahilsidhu.pro"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://braindump.sahilsidhu.pro/#app",
+      "name": "BrainDump",
+      "url": "https://braindump.sahilsidhu.pro/",
+      "image": "https://braindump.sahilsidhu.pro/icon-512.png",
+      "description": "A free, open-source AI second brain and note-taking app for Windows. It files notes into a graph of topics by meaning using an on-device embedding model, labels each one as a note, idea, task or log, and has a built-in MCP server so Claude can keep a project board up to date.",
+      "applicationCategory": "ProductivityApplication",
+      "applicationSubCategory": "Note-taking",
+      "operatingSystem": "Windows 10, Windows 11",
+      "softwareVersion": "0.1.0",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "isAccessibleForFree": true,
+      "downloadUrl": "https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe",
+      "installUrl": "https://github.com/SahilSidhu7/BrainDump/releases/latest",
+      "codeRepository": "https://github.com/SahilSidhu7/BrainDump",
+      "featureList": [
+        "Notes file themselves by meaning with a local AI model",
+        "Automatic note, idea, task and log detection",
+        "Graph view of topics",
+        "Inbox that suggests new topics",
+        "Project board with plans, tech stack and activity log",
+        "Built-in MCP server for Claude Desktop and Claude Code",
+        "Global capture shortcut Ctrl+Shift+Space",
+        "Works offline, no account, one SQLite file"
+      ],
+      "keywords": "second brain, AI note taking, Obsidian alternative, Notion alternative, MCP server, Claude, local AI",
+      "screenshot": [
+        "https://braindump.sahilsidhu.pro/assets/light-capture.png",
+        "https://braindump.sahilsidhu.pro/assets/light-graph.png",
+        "https://braindump.sahilsidhu.pro/assets/light-projects.png"
+      ],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Sahil Sidhu",
+        "url": "https://sahilsidhu.pro"
+      },
+      "publisher": {
+        "@id": "https://braindump.sahilsidhu.pro/#org"
+      }
+    }
+  ]
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -285,17 +348,23 @@
   .fact a, .get a:not(.btn), footer a { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
   footer .wrap { flex-wrap: wrap; }
   footer .spacer { flex: 1; }
+  .ph-badge { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 8px 16px 8px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); box-shadow: var(--shadow); color: inherit; text-decoration: none; transition: transform .15s; }
+  .ph-badge:hover { transform: translateY(-1px); }
+  .ph-badge span { display: flex; flex-direction: column; line-height: 1.15; }
+  .ph-badge small { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+  .ph-badge b { font-size: 16px; }
 </style>
 </head>
 <body>
 
 <header>
   <div class="wrap">
-    <a class="logo" href="#"><span class="dot" aria-hidden="true"></span><span>Brain<i>Dump</i></span></a>
+    <a class="logo" href="/" aria-label="BrainDump home"><span class="dot" aria-hidden="true"></span><span>Brain<i>Dump</i></span></a>
     <nav class="links">
       <a href="#tour">Tour</a>
       <a href="#filing">How filing works</a>
       <a href="#claude">Claude</a>
+      <a href="/alternatives/">Compare</a>
       <a href="#faq">FAQ</a>
       <a href="#get">Get it</a>
       <a href="https://github.com/SahilSidhu7/BrainDump" rel="noopener">GitHub</a>
@@ -313,11 +382,15 @@
     <div>
       <div class="kicker">Free, open-source second brain for Windows</div>
       <h1>Write it down.<br><em>It files itself.</em></h1>
-      <p class="lede">BrainDump sorts everything you type into a graph of topics by what it means. Claude keeps your project board up to date, so you never have to.</p>
+      <p class="lede">BrainDump is a free AI note-taking app that sorts everything you type into a graph of topics by what it means, offline on your own PC. Claude keeps your project board up to date, so you never have to.</p>
       <div class="ctas">
         <a class="btn primary" href="https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe">Download for Windows</a>
         <a class="btn" href="#tour">Take the tour</a>
       </div>
+      <a class="ph-badge" href="https://www.producthunt.com/@sahilsidhu" target="_blank" rel="noopener" aria-label="BrainDump on Product Hunt, launching December 2">
+        <svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#FF6154"/><path fill="#fff" d="M22.67 20H17v-6h5.67a3 3 0 0 1 0 6Zm0-10H13v20h4v-6h5.67a7 7 0 0 0 0-14Z"/></svg>
+        <span><small>Launching Dec 2 on</small><b>Product Hunt</b></span>
+      </a>
       <div class="meta">Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd> anywhere to jot something down.</div>
     </div>
 
@@ -416,7 +489,7 @@ close runner-up     → "related" link</pre>
       <div class="head">
         <div class="kicker">Projects, run by Claude</div>
         <h2>Tell Claude what you did. The board keeps itself.</h2>
-        <p>BrainDump comes with an MCP server. Connect it to Claude Desktop or Claude Code once, and Claude can set statuses, write tech-stack and how-it-works files, log your work and pull in ideas you wrote down months ago.</p>
+        <p>BrainDump comes with an MCP server. Connect it to Claude Desktop or Claude Code once, and Claude can set statuses, write tech-stack and how-it-works files, log your work and pull in ideas you wrote down months ago. <a href="/claude-mcp/">See the MCP tools and setup →</a></p>
       </div>
       <div class="claude">
         <div class="sheet chat">
@@ -491,6 +564,8 @@ close runner-up     → "related" link</pre>
         <details class="qa"><summary>How does it decide where a note goes?</summary><p>Each topic, called a branch, has a description. A new note is compared with every branch description and with the notes already in it. If nothing matches well enough, the note waits in the Inbox, and BrainDump suggests a new branch once several similar notes collect there.</p></details>
         <details class="qa"><summary>Is it free?</summary><p>Yes. BrainDump is open source under the Apache 2.0 license, with no account, subscription or usage limits.</p></details>
         <details class="qa"><summary>Does it run on Mac or Linux?</summary><p>The installer is for Windows 10 and 11. The code is cross-platform Electron, so building it from source on macOS or Linux should work, but it has not been tested there yet.</p></details>
+        <details class="qa"><summary>Is BrainDump a good Obsidian or Notion alternative?</summary><p>If you want notes that organize themselves, yes. Obsidian and Notion expect you to choose folders, pages or links. BrainDump files each note by meaning with a local AI model, runs offline with no account, and is free and open source. See the <a href="/alternatives/">full comparison</a>.</p></details>
+        <details class="qa"><summary>What is an MCP server for notes?</summary><p>MCP (Model Context Protocol) lets AI assistants like Claude use tools in other apps. BrainDump ships an MCP server, so Claude Desktop and Claude Code can save notes, search them, and update your projects for you.</p></details>
       </div>
     </div>
   </section>
@@ -546,6 +621,22 @@ close runner-up     → "related" link</pre>
         "@type": "Answer",
         "text": "The installer is for Windows 10 and 11. The code is cross-platform Electron, so building it from source on macOS or Linux should work, but it has not been tested there yet."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Is BrainDump a good Obsidian or Notion alternative?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If you want notes that organize themselves, yes. Obsidian and Notion expect you to choose folders, pages or links. BrainDump files each note by meaning with a local AI model, runs offline with no account, and is free and open source. See the full comparison on the alternatives page."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is an MCP server for notes?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "MCP (Model Context Protocol) lets AI assistants like Claude use tools in other apps. BrainDump ships an MCP server, so Claude Desktop and Claude Code can save notes, search them, and update your projects for you."
+      }
     }
   ]
 }
@@ -583,6 +674,9 @@ close runner-up     → "related" link</pre>
     <a class="logo" href="#" style="font-size:18px"><span class="dot" aria-hidden="true"></span><span>Brain<i>Dump</i></span></a>
     <span>A local second brain with a project board that keeps itself.</span>
     <span class="spacer"></span>
+    <a href="/alternatives/">Alternatives</a>
+    <a href="/claude-mcp/">Claude MCP</a>
+    <a href="https://www.producthunt.com/@sahilsidhu" rel="noopener">Product Hunt</a>
     <a href="https://github.com/SahilSidhu7/BrainDump" rel="noopener">GitHub</a>
     <a href="https://github.com/SahilSidhu7/BrainDump/blob/main/LICENSE" rel="noopener">Apache 2.0</a>
     <a href="https://sahilsidhu.pro" rel="author">Made by Sahil Sidhu</a>

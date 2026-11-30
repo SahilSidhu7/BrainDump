@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude MCP Server for Notes &amp; Projects | BrainDump</title>
+<meta name="description" content="BrainDump includes an MCP server so Claude Desktop and Claude Code can save notes, search your second brain and update your project board. Free, local and open source.">
+<link rel="canonical" href="https://braindump.sahilsidhu.pro/claude-mcp/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Sahil Sidhu">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="BrainDump">
+<meta property="og:url" content="https://braindump.sahilsidhu.pro/claude-mcp/">
+<meta property="og:title" content="Claude MCP Server for Notes &amp; Projects | BrainDump">
+<meta property="og:description" content="BrainDump includes an MCP server so Claude Desktop and Claude Code can save notes, search your second brain and update your project board. Free, local and open source.">
+<meta property="og:image" content="https://braindump.sahilsidhu.pro/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://braindump.sahilsidhu.pro/og.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BrainDump", "item": "https://braindump.sahilsidhu.pro/"}, {"@type": "ListItem", "position": 2, "name": "Claude MCP server", "item": "https://braindump.sahilsidhu.pro/claude-mcp/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is MCP?", "acceptedAnswer": {"@type": "Answer", "text": "The Model Context Protocol is an open standard that lets AI assistants like Claude call tools in other apps. An MCP server exposes those tools; BrainDump includes one for notes and projects."}}, {"@type": "Question", "name": "Does it work with Claude Code as well as Claude Desktop?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Settings has a one-click button for Claude Desktop and a ready-to-paste \"claude mcp add\" command for Claude Code."}}, {"@type": "Question", "name": "Do I need the app open for Claude to use it?", "acceptedAnswer": {"@type": "Answer", "text": "No. The MCP server runs on its own and uses the same local database, so Claude can save and search notes while the window is closed."}}, {"@type": "Question", "name": "Will it use a lot of my Claude usage?", "acceptedAnswer": {"@type": "Answer", "text": "It is designed not to. Filing and search run locally, and the tools return short summaries instead of full documents."}}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script>(function(){var t=null;try{t=localStorage.getItem('bd-site-theme')}catch(e){}if(t==='light'||t==='dark')document.documentElement.dataset.theme=t})();</script>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="/" aria-label="BrainDump home"><span class="dot" aria-hidden="true"></span><span>Brain<i>Dump</i></span></a>
+  <nav><a href="/alternatives/">Compare</a><a href="/claude-mcp/">Claude MCP</a><a class="opt" href="https://github.com/SahilSidhu7/BrainDump" rel="noopener">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">BrainDump</a> / Claude MCP server</nav>
+<div class="kicker">Claude MCP server</div>
+<h1>An MCP server for your notes and projects</h1>
+<p class="lede">BrainDump ships a Model Context Protocol (MCP) server, so Claude Desktop and Claude Code can save notes, search your second brain and keep your project board up to date. It runs locally and returns short answers to keep token use low.</p>
+
+<h2>What you can ask Claude</h2>
+<ul>
+<li>"Save this idea: a CLI that turns screenshots into alt text."</li>
+<li>"What did I write about vector search last month?"</li>
+<li>"Mark BrainDump as active and write its tech stack from the repo."</li>
+<li>"Log that I fixed the update bug today."</li>
+<li>"Scan C:\Projs and add my projects."</li>
+<li>"Which of my notes relate to the website project?"</li>
+</ul>
+
+<h2>Set it up in one click</h2>
+<p>Install BrainDump, open <b>Settings → Connect Claude</b> and press the button. It adds a <code>braindump</code> entry to Claude Desktop's <code>claude_desktop_config.json</code> (keeping a backup) and shows the matching command for Claude Code:</p>
+<pre>claude mcp add braindump --scope user -e ELECTRON_RUN_AS_NODE=1 -- "&lt;BrainDump.exe&gt;" "&lt;mcp.js&gt;"</pre>
+<p>The Settings page fills in the real paths for your install. The server works even when the BrainDump window is closed.</p>
+
+<h2>Tools</h2>
+<p>Each tool returns a compact summary rather than whole documents, so Claude spends fewer tokens.</p>
+<ul class="tools">
+<li><code>capture_note</code> save a note, auto-filed</li>
+<li><code>search</code> semantic search</li>
+<li><code>get_note</code></li>
+<li><code>move_note</code></li>
+<li><code>review_inbox</code></li>
+<li><code>list_branches</code></li>
+<li><code>create_branch</code></li>
+<li><code>update_branch</code></li>
+<li><code>accept_suggestion</code></li>
+<li><code>list_projects</code></li>
+<li><code>get_project</code></li>
+<li><code>upsert_project</code></li>
+<li><code>write_project_doc</code></li>
+<li><code>set_status</code></li>
+<li><code>log_activity</code></li>
+<li><code>related_ideas</code></li>
+<li><code>list_templates</code></li>
+<li><code>save_template</code></li>
+<li><code>scan_folders</code></li>
+<li><code>import_project</code></li>
+</ul>
+<p>It also provides two prompts: <code>project_checkin</code> (update only what changed) and <code>import_my_projects</code>.</p>
+
+<h2>Private by design</h2>
+<p>The MCP server talks to Claude over stdio on your machine and reads the same local database as the app. Note filing and search use a local embedding model, so that work costs no Claude credits at all.</p>
+<p>The full source is on <a href="https://github.com/SahilSidhu7/BrainDump" rel="noopener">GitHub</a>.</p>
+
+<h2>Questions</h2>
+<details class="qa"><summary>What is MCP?</summary><p>The Model Context Protocol is an open standard that lets AI assistants like Claude call tools in other apps. An MCP server exposes those tools; BrainDump includes one for notes and projects.</p></details>
+<details class="qa"><summary>Does it work with Claude Code as well as Claude Desktop?</summary><p>Yes. Settings has a one-click button for Claude Desktop and a ready-to-paste &quot;claude mcp add&quot; command for Claude Code.</p></details>
+<details class="qa"><summary>Do I need the app open for Claude to use it?</summary><p>No. The MCP server runs on its own and uses the same local database, so Claude can save and search notes while the window is closed.</p></details>
+<details class="qa"><summary>Will it use a lot of my Claude usage?</summary><p>It is designed not to. Filing and search run locally, and the tools return short summaries instead of full documents.</p></details>
+<div class="ctas"><a class="btn primary" href="https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe">Download BrainDump for Windows</a><a class="btn" href="/">See how it works</a></div>
+</main>
+<footer><div class="wrap">
+  <a href="/">Home</a><a href="/alternatives/">Alternatives</a><a href="/claude-mcp/">Claude MCP server</a>
+  <a href="https://github.com/SahilSidhu7/BrainDump" rel="noopener">GitHub</a><a href="https://github.com/SahilSidhu7/BrainDump/blob/main/LICENSE" rel="noopener">Apache 2.0</a>
+  <a href="https://sahilsidhu.pro" rel="author">Made by Sahil Sidhu</a>
+</div></footer>
+</body>
+</html>
