@@ -4,9 +4,11 @@
 [![Latest release](https://img.shields.io/github/v/release/SahilSidhu7/BrainDump?color=141414)](https://github.com/SahilSidhu7/BrainDump/releases/latest)
 [![Website](https://img.shields.io/badge/site-braindump.sahilsidhu.pro-141414)](https://braindump.sahilsidhu.pro)
 
-**[Download for Windows](https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe)** · [Website](https://braindump.sahilsidhu.pro) · [Report a bug](https://github.com/SahilSidhu7/BrainDump/issues)
+**[Download for Windows](https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe)** · [Watch the demo](https://github.com/SahilSidhu7/BrainDump/releases/download/v0.1.0/braindump-demo.mp4) · [Website](https://braindump.sahilsidhu.pro) · [Report a bug](https://github.com/SahilSidhu7/BrainDump/issues)
 
-![BrainDump capture page](site/assets/light-capture.png)
+[![Watch the 1-minute BrainDump demo](docs/demo-preview.jpg)](https://github.com/SahilSidhu7/BrainDump/releases/download/v0.1.0/braindump-demo.mp4)
+
+<sub>Click to watch the 1-minute demo (MP4, 19 MB), recorded from the real app.</sub>
 
 A local desktop "second brain". It files everything you write into a graph of topics by meaning, and it keeps a project board that Claude maintains for you over MCP.
 
