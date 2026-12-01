@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, Suggestion, useLive } from '../api';
-import { BranchSelect, Empty, NoteModal, useAction, useToast } from '../components';
+import { BranchSelect, Empty, NoteModal, openNewBranch, useAction, useToast } from '../components';
 
 export function Inbox() {
   const [notes] = useLive(() => api.listNotes({ branchId: null, limit: 500 }), []);
@@ -24,7 +24,7 @@ export function Inbox() {
         </button>
       </div>
       <p className="text-sm text-dim">
-        Notes land here when no branch is a close enough match. When several Inbox notes are about the same thing, BrainDump suggests a new branch for them. You can also ask Claude to "review my BrainDump inbox".
+        Notes land here when no branch is a close enough match. Use <b>+ New branch</b> to start a topic from any note, or wait: when several Inbox notes are about the same thing, BrainDump suggests a branch for them. You can also ask Claude to "review my BrainDump inbox".
       </p>
 
       {suggestions && suggestions.length > 0 && (
@@ -46,7 +46,10 @@ export function Inbox() {
                   best match {n.score != null ? `${(n.score * 100).toFixed(0)}%` : 'n/a'}
                 </div>
               </button>
-              <BranchSelect value={null} onChange={run(async (b) => { await api.moveNote(n.id, b); })} />
+              <button className="btn shrink-0 py-1 text-xs" title="Create a branch for this note and file it there" onClick={() => openNewBranch(n)}>
+                + New branch
+              </button>
+              <BranchSelect value={null} onChange={run(async (b) => { await api.moveNote(n.id, b); })} onNew={() => openNewBranch(n)} />
             </div>
           ))}
         </div>

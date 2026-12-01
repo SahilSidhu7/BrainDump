@@ -2,6 +2,9 @@ import { createContext, ReactNode, useContext, useEffect, useMemo, useState } fr
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { api, ago, Branch, Note, Project, useLive } from './api';
+import { guessBranchName } from './branchName';
+
+export { guessBranchName };
 
 marked.setOptions({ gfm: true, breaks: true });
 
@@ -98,11 +101,14 @@ export function BranchSelect({
   onChange,
   includeInbox = true,
   className = '',
+  onNew,
 }: {
   value: number | null;
   onChange: (id: number | null) => void;
   includeInbox?: boolean;
   className?: string;
+  /** When set, the list ends with "+ New branch..." which calls this instead of changing the value. */
+  onNew?: () => void;
 }) {
   const branches = useBranches();
   const sorted = [...branches].sort((a, b) => branchLabel(branches, a.id).localeCompare(branchLabel(branches, b.id)));
@@ -110,7 +116,10 @@ export function BranchSelect({
     <select
       className={`input w-auto py-1 ${className}`}
       value={value ?? ''}
-      onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+      onChange={(e) => {
+        if (e.target.value === 'new') return onNew?.();
+        onChange(e.target.value === '' ? null : Number(e.target.value));
+      }}
     >
       <option value="">{includeInbox ? 'Inbox' : '(top level)'}</option>
       {sorted.map((b) => (
@@ -118,7 +127,92 @@ export function BranchSelect({
           {branchLabel(branches, b.id)}
         </option>
       ))}
+      {onNew && <option value="new">+ New branch...</option>}
     </select>
+  );
+}
+
+// ---------- new branch from a note ----------
+
+type NoteRef = { id: number; title: string; onCreated?: (branchPath: string) => void };
+const NEW_BRANCH_EVENT = 'bd:new-branch';
+
+/** Opens the "new branch from this note" dialog from anywhere (e.g. a toast that is about to disappear). */
+export function openNewBranch(note: NoteRef) {
+  window.dispatchEvent(new CustomEvent<NoteRef>(NEW_BRANCH_EVENT, { detail: note }));
+}
+
+/** Mount once per window. Shows the dialog whenever openNewBranch() is called. */
+export function NewBranchHost() {
+  const [note, setNote] = useState<NoteRef | null>(null);
+  useEffect(() => {
+    const h = (e: Event) => setNote((e as CustomEvent<NoteRef>).detail);
+    window.addEventListener(NEW_BRANCH_EVENT, h);
+    return () => window.removeEventListener(NEW_BRANCH_EVENT, h);
+  }, []);
+  if (!note) return null;
+  return <NewBranchFromNote key={note.id} note={note} onClose={() => setNote(null)} />;
+}
+
+function NewBranchFromNote({ note, onClose }: { note: NoteRef; onClose: () => void }) {
+  const [name, setName] = useState(() => guessBranchName(note.title));
+  const [description, setDescription] = useState(note.title);
+  const [parent, setParent] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const create = async () => {
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    try {
+      const r = await api.createBranch({ name: name.trim(), description: description.trim(), parentId: parent });
+      await api.moveNote(note.id, r.branch.id);
+      note.onCreated?.(r.branch.name);
+      const others = Math.max(0, r.moved - 1);
+      toast(
+        <span>
+          Created <b>{r.branch.name}</b> and filed this note{others ? `, plus ${others} similar Inbox note${others > 1 ? 's' : ''}` : ''}.
+        </span>,
+      );
+      onClose();
+    } catch (e) {
+      toast((e as Error).message, 'err');
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal onClose={onClose}>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create();
+        }}
+      >
+        <div>
+          <h3 className="serif text-lg font-semibold">New branch for this note</h3>
+          <p className="truncate text-sm text-dim">“{note.title}”</p>
+        </div>
+        <label className="block space-y-1">
+          <span className="text-xs font-semibold tracking-wider text-dim uppercase">Name</span>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus onFocus={(e) => e.target.select()} />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-semibold tracking-wider text-dim uppercase">What belongs here</span>
+          <textarea className="input h-20 text-sm" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <span className="text-xs text-dim">New notes are matched against this, so add a few keywords or examples.</span>
+        </label>
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-dim">Inside</span>
+          <BranchSelect value={parent} onChange={setParent} includeInbox={false} className="flex-1" />
+        </div>
+        <div className="flex gap-2 pt-1">
+          <button type="submit" className="btn-primary" disabled={!name.trim() || busy}>
+            {busy ? 'Creating...' : 'Create and file note'}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

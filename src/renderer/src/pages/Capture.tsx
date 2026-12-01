@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, bridge } from '../api';
-import { BranchSelect, ProjectSelect, useToast } from '../components';
+import { BranchSelect, openNewBranch, ProjectSelect, useToast } from '../components';
 
 type Saved = Awaited<ReturnType<typeof api.addNote>>;
 
@@ -71,8 +71,12 @@ export function SavedToast({ r }: { r: Saved }) {
     <div>
       <div>
         {r.note.kind !== 'note' && <span className="chip mr-1.5 capitalize">{r.note.kind}</span>}
-        Filed under <b className="text-accent2">{moved ?? r.path}</b>
-        {r.score != null && !moved && <span className="text-dim"> · match {(r.score * 100).toFixed(0)}%</span>}
+        {r.note.branch_id == null && !moved ? (
+          <>Saved to <b className="text-accent2">Inbox</b><span className="text-dim">: no branch fits yet</span></>
+        ) : (
+          <>Filed under <b className="text-accent2">{moved ?? r.path}</b></>
+        )}
+        {r.score != null && !moved && r.note.branch_id != null && <span className="text-dim"> · match {(r.score * 100).toFixed(0)}%</span>}
       </div>
       {r.related.length > 0 && <div className="text-xs text-dim">Also related to {r.related.join(', ')}</div>}
       {r.suggestionId && <div className="mt-1 text-xs text-accent2">Similar Inbox notes found. A new branch was suggested in the Inbox.</div>}
@@ -84,7 +88,13 @@ export function SavedToast({ r }: { r: Saved }) {
             await api.moveNote(r.note.id, b);
             setMoved(await api.branchPath(b));
           }}
+          onNew={() => openNewBranch({ ...r.note, onCreated: setMoved })}
         />
+        {r.note.branch_id == null && !moved && (
+          <button className="btn-primary px-2 py-1 text-xs" onClick={() => openNewBranch({ ...r.note, onCreated: setMoved })}>
+            + New branch
+          </button>
+        )}
         <button className="btn-ghost text-xs" onClick={() => api.deleteNote(r.note.id).then(() => setMoved('deleted'))}>
           Undo
         </button>

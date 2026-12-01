@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, bridge, useLive, useUpdate } from './api';
-import { ToastHost } from './components';
+import { NewBranchHost, ToastHost } from './components';
 import { useTheme } from './theme';
 import { CaptureWindow } from './pages/Capture';
 import { Graph } from './pages/Graph';
@@ -46,6 +46,7 @@ export function App() {
   return (
     <ToastHost>
       <Shell route={route} />
+      <NewBranchHost />
     </ToastHost>
   );
 }
