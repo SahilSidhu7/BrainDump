@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api, bridge, Candidate, useLive, useUpdate } from '../api';
 import { useAction, useToast } from '../components';
 
+type Link = 'connected' | 'outdated' | 'missing';
+type Links = { desktop: Link; code: Link };
 type McpInfo = {
   command: string;
   args: string[];
@@ -9,6 +11,9 @@ type McpInfo = {
   dbPath: string;
   dataDir: string;
   claudeCode: string;
+  claudePrompt: string;
+  links: Links;
+  cli: string | null;
   desktopConfig: string;
   desktopJson: string;
 };
@@ -28,43 +33,7 @@ export function Settings() {
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <h1 className="text-xl font-semibold">Settings</h1>
 
-      <section className="card space-y-3 p-5">
-        <h2 className="font-semibold">Connect Claude (MCP)</h2>
-        <p className="text-sm text-dim">
-          Claude reads and updates your notes and projects through the BrainDump MCP server. The server runs on its own, so the app window does not need to be open.
-        </p>
-        {info && !info.serverExists && (
-          <div className="rounded border border-ink/40 bg-panel2 p-2 text-sm text-ink">
-            MCP server not built yet. Run <code>npm run build</code> first.
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            className="btn-primary"
-            onClick={run(async () => {
-              const f = (await bridge.sys('registerClaudeDesktop')) as string;
-              toast(`Added to ${f}. Restart Claude Desktop to load it.`);
-            })}
-          >
-            Add to Claude Desktop
-          </button>
-          <span className="text-xs text-dim">writes the "braindump" entry into claude_desktop_config.json (a .bak copy is kept)</span>
-        </div>
-        <div>
-          <div className="mb-1 text-sm text-dim">Claude Code (run once in a terminal):</div>
-          <div className="flex gap-2">
-            <code className="input block overflow-x-auto font-mono text-xs whitespace-nowrap">{info?.claudeCode}</code>
-            <button className="btn" onClick={() => info && bridge.sys('copy', info.claudeCode).then(() => toast('Copied'))}>Copy</button>
-          </div>
-        </div>
-        <details className="text-sm">
-          <summary className="cursor-pointer text-dim">Manual JSON config</summary>
-          <pre className="input mt-2 font-mono text-xs">{info?.desktopJson}</pre>
-        </details>
-        <p className="text-xs text-dim">
-          Try: "add this idea to BrainDump", "what's the status of my projects?", "mark X as paused, I'm blocked on Y", "write the tech stack for X from this repo", or use the <b>project_checkin</b> prompt.
-        </p>
-      </section>
+      <ConnectClaude info={info} onChange={(links) => setInfo((i) => (i ? { ...i, links } : i))} />
 
       <UpdatesSection />
 
@@ -102,6 +71,114 @@ export function Settings() {
         </div>
       </section>
     </div>
+  );
+}
+
+function LinkChip({ link }: { link?: Link }) {
+  if (!link) return null;
+  const label = link === 'connected' ? '✓ Connected' : link === 'outdated' ? 'Needs update' : 'Not added';
+  return (
+    <span className={`chip ${link === 'connected' ? 'border-ink/60 text-ink' : ''}`} title={link === 'outdated' ? 'An older BrainDump entry is there; adding again fixes it.' : undefined}>
+      {label}
+    </span>
+  );
+}
+
+function ConnectClaude({ info, onChange }: { info: McpInfo | null; onChange: (l: Links) => void }) {
+  const run = useAction();
+  const toast = useToast();
+  const [busy, setBusy] = useState<'desktop' | 'code' | null>(null);
+  const copy = (text: string, what: string) => bridge.sys('copy', text).then(() => toast(`${what} copied`));
+  return (
+    <section className="card space-y-4 p-5">
+      <div>
+        <h2 className="font-semibold">Connect Claude</h2>
+        <p className="text-sm text-dim">
+          Let Claude save notes, search them and keep your projects up to date. BrainDump does not need to be open for this to work.
+        </p>
+      </div>
+      {info && !info.serverExists && (
+        <div className="rounded border border-ink/40 bg-panel2 p-2 text-sm text-ink">
+          MCP server not built yet. Run <code>npm run build</code> first.
+        </div>
+      )}
+
+      <div className="rounded border border-line p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 font-medium">Claude Desktop <LinkChip link={info?.links.desktop} /></div>
+            <div className="text-xs text-dim">One click. Then quit and reopen Claude Desktop.</div>
+          </div>
+          <button
+            className="btn-primary"
+            disabled={busy != null}
+            onClick={run(async () => {
+              setBusy('desktop');
+              try {
+                const r = (await bridge.sys('registerClaudeDesktop')) as { links: Links };
+                onChange(r.links);
+                toast('Added to Claude Desktop. Quit and reopen Claude Desktop to load it.');
+              } finally {
+                setBusy(null);
+              }
+            })}
+          >
+            {info?.links.desktop === 'connected' ? 'Add again' : 'Add to Claude Desktop'}
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded border border-line p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 font-medium">Claude Code <LinkChip link={info?.links.code} /></div>
+            <div className="text-xs text-dim">
+              {info?.cli ? 'One click, or paste the line below into Claude Code.' : 'Paste the line below into Claude Code (terminal, desktop app or IDE). Claude sets it up for you.'}
+            </div>
+          </div>
+          {info?.cli && (
+            <button
+              className="btn-primary"
+              disabled={busy != null}
+              onClick={run(async () => {
+                setBusy('code');
+                try {
+                  const links = (await bridge.sys('registerClaudeCode')) as Links;
+                  onChange(links);
+                  toast(links.code === 'connected' ? 'Connected to Claude Code. Start a new Claude Code session to use it.' : 'Claude Code did not pick it up. Try pasting the line below instead.');
+                } finally {
+                  setBusy(null);
+                }
+              })}
+            >
+              {busy === 'code' ? 'Connecting...' : info?.links.code === 'connected' ? 'Add again' : 'Add to Claude Code'}
+            </button>
+          )}
+        </div>
+        <div>
+          <div className="mb-1 text-xs font-semibold tracking-wider text-dim uppercase">Paste into Claude Code</div>
+          <div className="flex gap-2">
+            <code className="input block font-mono text-xs break-all whitespace-pre-wrap select-all">{info?.claudePrompt}</code>
+            <button className="btn shrink-0" onClick={() => info && copy(info.claudePrompt, 'Line')}>Copy</button>
+          </div>
+        </div>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-dim">Prefer a terminal command, or setting it up by hand?</summary>
+          <div className="mt-2 space-y-2">
+            <div className="flex gap-2">
+              <code className="input block overflow-x-auto font-mono text-xs whitespace-nowrap">{info?.claudeCode}</code>
+              <button className="btn shrink-0" onClick={() => info && copy(info.claudeCode, 'Command')}>Copy</button>
+            </div>
+            <div className="text-xs text-dim">Claude Desktop config ({info?.desktopConfig}):</div>
+            <pre className="input font-mono text-xs">{info?.desktopJson}</pre>
+          </div>
+        </details>
+      </div>
+
+      <p className="text-xs text-dim">
+        Then try: "add this idea to BrainDump", "what's the status of my projects?", "mark X as paused, I'm blocked on Y", "write the tech stack for X from this repo", or the <b>project_checkin</b> prompt.
+      </p>
+    </section>
   );
 }
 

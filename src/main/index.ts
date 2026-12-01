@@ -1,5 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
+import { exec, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { dataDir, defaultDbPath, ensureIndex, openDb, warmup } from '../core';
 import { makeApi, READ_ONLY } from './api';
@@ -132,17 +134,68 @@ function claudeDesktopConfigPath() {
   return path.join(app.getPath('appData'), 'Claude', 'claude_desktop_config.json');
 }
 
+type McpEntry = { command?: string; args?: string[]; env?: Record<string, string> };
+type Link = 'connected' | 'outdated' | 'missing';
+
+const norm = (p?: string) => (p ?? '').replace(/\\/g, '/').toLowerCase();
+function readEntry(file: string, pick: (j: Record<string, unknown>) => McpEntry | undefined): McpEntry | undefined {
+  try {
+    return fs.existsSync(file) ? pick(JSON.parse(fs.readFileSync(file, 'utf8') || '{}')) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+/** Is this BrainDump wired into each Claude app, and with the current paths? */
+function claudeLinks(): { desktop: Link; code: Link } {
+  const want = norm(mcpLaunch().args[0]);
+  const judge = (e?: McpEntry): Link => (!e ? 'missing' : norm(e.args?.[0]) === want ? 'connected' : 'outdated');
+  const mcp = (j: Record<string, unknown>) => (j.mcpServers as Record<string, McpEntry> | undefined)?.braindump;
+  return {
+    desktop: judge(readEntry(claudeDesktopConfigPath(), mcp)),
+    code: judge(readEntry(path.join(os.homedir(), '.claude.json'), mcp)),
+  };
+}
+/** Path of the Claude Code CLI, or null when it isn't installed / not on PATH. */
+function claudeCli(): string | null {
+  try {
+    const out = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['claude'], { encoding: 'utf8', timeout: 5000, windowsHide: true });
+    return out.split(/\r?\n/).find(Boolean) ?? null;
+  } catch {
+    return null;
+  }
+}
+const q = (s: string) => `"${s}"`;
+function claudeCodeCommand() {
+  const l = mcpLaunch();
+  return `claude mcp add braindump --scope user -e ELECTRON_RUN_AS_NODE=1 -- ${q(l.command)} ${q(l.args[0])}`;
+}
+
 ipcMain.handle('sys:mcpInfo', () => {
   const l = mcpLaunch();
-  const q = (s: string) => `"${s}"`;
+  const cmd = claudeCodeCommand();
   return {
     ...l,
     dbPath: defaultDbPath(),
     dataDir: dataDir(),
-    claudeCode: `claude mcp add braindump --scope user -e ELECTRON_RUN_AS_NODE=1 -- ${q(l.command)} ${q(l.args[0])}`,
+    claudeCode: cmd,
+    claudePrompt: `Connect my BrainDump app to Claude Code: run "claude mcp remove braindump -s user" (ignore it if there's nothing to remove), then run ${cmd} and confirm with "claude mcp get braindump".`,
+    links: claudeLinks(),
+    cli: claudeCli(),
     desktopConfig: claudeDesktopConfigPath(),
     desktopJson: JSON.stringify({ mcpServers: { braindump: { command: l.command, args: l.args, env: l.env } } }, null, 2),
   };
+});
+
+/** Registers BrainDump with Claude Code through its own CLI (replacing any older entry). */
+ipcMain.handle('sys:registerClaudeCode', async () => {
+  if (!claudeCli()) throw new Error('Claude Code CLI not found. Copy the line below and paste it into Claude Code instead.');
+  const run = (c: string) =>
+    new Promise<string>((resolve, reject) =>
+      exec(c, { timeout: 60_000, windowsHide: true }, (err, out, errOut) => (err ? reject(new Error((errOut || err.message).trim().split('\n')[0])) : resolve(out))),
+    );
+  await run('claude mcp remove braindump -s user').catch(() => {});
+  await run(claudeCodeCommand());
+  return claudeLinks();
 });
 
 ipcMain.handle('sys:registerClaudeDesktop', () => {
@@ -160,7 +213,7 @@ ipcMain.handle('sys:registerClaudeDesktop', () => {
   const { command, args, env } = mcpLaunch();
   cfg.mcpServers = { ...(cfg.mcpServers ?? {}), braindump: { command, args, env } };
   fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
-  return file;
+  return { file, links: claudeLinks() };
 });
 
 ipcMain.handle('sys:copy', (_e, text: string) => clipboard.writeText(text));
