@@ -105,10 +105,27 @@ function appIcon(size: number) {
 // ---------- MCP registration ----------
 
 function mcpLaunch() {
-  const server = app.isPackaged
-    ? path.join(process.resourcesPath, 'app.asar.unpacked', 'out', 'mcp', 'server.mjs')
-    : path.join(app.getAppPath(), 'out', 'mcp', 'server.mjs');
+  // In the installed app the server must run from inside app.asar: its dependencies
+  // (@modelcontextprotocol/sdk, zod, ...) live there, and Electron's Node mode can read asar
+  // paths. Native modules still load from app.asar.unpacked automatically.
+  const server = path.join(app.getAppPath(), 'out', 'mcp', 'server.mjs');
   return { command: process.execPath, args: [server], env: { ELECTRON_RUN_AS_NODE: '1' }, serverExists: fs.existsSync(server) };
+}
+
+/** 0.1.0 registered the server from app.asar.unpacked, where it can't find its dependencies. Fix our own Claude Desktop entry. */
+function migrateClaudeDesktopEntry() {
+  try {
+    const file = claudeDesktopConfigPath();
+    if (!app.isPackaged || !fs.existsSync(file)) return;
+    const cfg = JSON.parse(fs.readFileSync(file, 'utf8') || '{}') as { mcpServers?: Record<string, { command?: string; args?: string[]; env?: Record<string, string> }> };
+    const entry = cfg.mcpServers?.braindump;
+    if (!entry?.args?.some((a) => a.includes('app.asar.unpacked'))) return;
+    const { command, args, env } = mcpLaunch();
+    cfg.mcpServers!.braindump = { command, args, env };
+    fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+  } catch {
+    // Leave a config we can't read alone; Settings shows the right values.
+  }
 }
 
 function claudeDesktopConfigPath() {
@@ -179,6 +196,7 @@ const watcher = setInterval(() => {
 app.on('second-instance', () => showMain());
 
 app.whenReady().then(async () => {
+  migrateClaudeDesktopEntry();
   await ensureIndex(db).catch((e) => console.error('re-index failed', e));
   setupUpdates(db, (version) => {
     tray?.setToolTip(`BrainDump: version ${version} is available`);

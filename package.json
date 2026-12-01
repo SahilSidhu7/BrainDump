@@ -1,6 +1,6 @@
 {
   "name": "braindump",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local second brain for Windows: notes file themselves by meaning, and Claude keeps your projects up to date over MCP",
   "license": "Apache-2.0",
   "author": "Sahil Sidhu",
@@ -37,8 +37,7 @@
       "node_modules/better-sqlite3/**",
       "node_modules/sqlite-vec*/**",
       "node_modules/onnxruntime-node/**",
-      "node_modules/@huggingface/**",
-      "out/mcp/**"
+      "node_modules/@huggingface/**"
     ],
     "win": {
       "target": "nsis",

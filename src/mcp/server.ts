@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { createRequire } from 'node:module';
 import {
   acceptSuggestion, addNote, branchPath, createBranch, dismissSuggestion, findBranch, getDoc, getNote, importProject,
   listActivity, listBranches, listDocs, listEdges, listNotes, listProjects, listSuggestions, listTemplates, logActivity,
@@ -19,7 +20,7 @@ const db = openDb();
 warmup();
 
 const server = new McpServer(
-  { name: 'braindump', version: '0.1.0' },
+  { name: 'braindump', version: (createRequire(import.meta.url)('../../package.json') as { version: string }).version },
   {
     instructions:
       'BrainDump is the user\'s local second brain and project tracker. Notes are auto-filed into a branch graph by ' +
