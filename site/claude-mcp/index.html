@@ -24,15 +24,33 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is MCP?", "acceptedAnswer": {"@type": "Answer", "text": "The Model Context Protocol is an open standard that lets AI assistants like Claude call tools in other apps. An MCP server exposes those tools; BrainDump includes one for notes and projects."}}, {"@type": "Question", "name": "Does it work with Claude Code as well as Claude Desktop?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Settings has a one-click button for Claude Desktop and a ready-to-paste \"claude mcp add\" command for Claude Code."}}, {"@type": "Question", "name": "Do I need the app open for Claude to use it?", "acceptedAnswer": {"@type": "Answer", "text": "No. The MCP server runs on its own and uses the same local database, so Claude can save and search notes while the window is closed."}}, {"@type": "Question", "name": "Will it use a lot of my Claude usage?", "acceptedAnswer": {"@type": "Answer", "text": "It is designed not to. Filing and search run locally, and the tools return short summaries instead of full documents."}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <script>(function(){var t=null;try{t=localStorage.getItem('bd-site-theme')}catch(e){}if(t==='light'||t==='dark')document.documentElement.dataset.theme=t})();</script>
 <link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/nav.css">
 </head>
 <body>
-<header><div class="wrap">
-  <a class="logo" href="/" aria-label="BrainDump home"><span class="dot" aria-hidden="true"></span><span>Brain<i>Dump</i></span></a>
-  <nav><a href="/alternatives/">Compare</a><a href="/claude-mcp/">Claude MCP</a><a class="opt" href="https://github.com/SahilSidhu7/BrainDump" rel="noopener">GitHub</a></nav>
-</div></header>
+<header class="sh">
+  <div class="sh-in">
+    <a class="logo" href="/" aria-label="BrainDump home"><span class="dot" aria-hidden="true"></span><span>Brain<i>Dump</i></span></a>
+    <nav class="sh-links" id="sh-links" aria-label="Main">
+      <a href="/#tour">Features</a>
+      <a href="/#filing">How it works</a>
+      <a href="/claude-mcp/">Claude MCP</a>
+      <a href="/alternatives/">Compare</a>
+      <a href="/#faq">FAQ</a>
+      <a class="sh-mob" href="https://github.com/SahilSidhu7/BrainDump" rel="noopener">GitHub ↗</a>
+    </nav>
+    <span class="sh-sp"></span>
+    <a class="sh-icon sh-gh" href="https://github.com/SahilSidhu7/BrainDump" rel="noopener" aria-label="BrainDump on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    <div class="toggle" role="radiogroup" aria-label="Theme">
+      <button role="radio" data-t="light" aria-label="Paper theme">☀<span class="lbl"> Paper</span></button>
+      <button role="radio" data-t="dark" aria-label="Ink theme">☾<span class="lbl"> Ink</span></button>
+    </div>
+    <a class="sh-dl" href="https://github.com/SahilSidhu7/BrainDump/releases/latest/download/BrainDump-Setup.exe"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1h1.5v7.19l2.47-2.47 1.06 1.06L8 11.06 3.72 6.78l1.06-1.06 2.47 2.47V1ZM2 13.5h12V15H2v-1.5Z"/></svg><span class="lbl">Download</span></a>
+    <button class="sh-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sh-links"><span></span></button>
+  </div>
+</header>
 <main class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BrainDump</a> / Claude MCP server</nav>
 <div class="kicker">Claude MCP server</div>
@@ -96,5 +114,6 @@
   <a href="https://github.com/SahilSidhu7/BrainDump" rel="noopener">GitHub</a><a href="https://github.com/SahilSidhu7/BrainDump/blob/main/LICENSE" rel="noopener">Apache 2.0</a>
   <a href="https://sahilsidhu.pro" rel="author">Made by Sahil Sidhu</a>
 </div></footer>
+<script src="/nav.js" defer></script>
 </body>
 </html>
