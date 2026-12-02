@@ -137,28 +137,63 @@ async function syncClaudeRegistrations() {
   if (!app.isPackaged || process.env.BD_SKIP_CLAUDE_SYNC === '1') return;
   await ensureMcpRuntime();
   const want = norm(mcpLaunch().args[0]);
-  try {
-    const file = claudeDesktopConfigPath();
-    if (fs.existsSync(file)) {
-      const raw = fs.readFileSync(file, 'utf8');
-      const cfg = JSON.parse(raw || '{}') as { mcpServers?: Record<string, McpEntry> };
-      const entry = cfg.mcpServers?.braindump;
-      if (entry && norm(entry.args?.[0]) !== want) {
-        fs.writeFileSync(file + '.bak', raw);
-        const { command, args, env } = mcpLaunch();
-        cfg.mcpServers!.braindump = { command, args, env };
-        fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
-      }
+  for (const file of claudeDesktopConfigPaths()) {
+    try {
+      writeDesktopEntry(file, true);
+    } catch {
+      // Leave a config we can't read alone; Settings shows its status.
     }
-  } catch {
-    // Leave a config we can't read alone; Settings shows its status.
   }
   const code = readEntry(path.join(os.homedir(), '.claude.json'), (j) => (j.mcpServers as Record<string, McpEntry> | undefined)?.braindump);
   if (code && norm(code.args?.[0]) !== want && claudeCli()) await registerClaudeCode().catch(() => {});
 }
 
+/**
+ * Claude Desktop config files, the one Claude actually reads first. The Microsoft Store (MSIX)
+ * build of Claude has Windows redirect its AppData writes into its package folder, and once that
+ * private copy exists Claude reads it instead of %APPDATA%\Claude\claude_desktop_config.json.
+ * So both are kept up to date.
+ */
+function claudeDesktopConfigPaths(): string[] {
+  const normal = path.join(app.getPath('appData'), 'Claude', 'claude_desktop_config.json');
+  const packages = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'Packages');
+  const store: string[] = [];
+  try {
+    for (const d of fs.readdirSync(packages)) {
+      if (!/^Claude_/i.test(d)) continue;
+      const f = path.join(packages, d, 'LocalCache', 'Roaming', 'Claude', 'claude_desktop_config.json');
+      if (fs.existsSync(f)) store.push(f);
+    }
+  } catch {
+    // no Packages folder
+  }
+  return [...store, normal];
+}
 function claudeDesktopConfigPath() {
-  return path.join(app.getPath('appData'), 'Claude', 'claude_desktop_config.json');
+  return claudeDesktopConfigPaths()[0];
+}
+
+/** Point one Claude Desktop config at this version's server. `onlyIfPresent` updates an existing entry only. */
+function writeDesktopEntry(file: string, onlyIfPresent: boolean): boolean {
+  let cfg: { mcpServers?: Record<string, McpEntry> } = {};
+  let raw: string | null = null;
+  if (fs.existsSync(file)) {
+    raw = fs.readFileSync(file, 'utf8');
+    try {
+      cfg = JSON.parse(raw || '{}');
+    } catch {
+      throw new Error(`${file} is not valid JSON; fix it or add the entry by hand`);
+    }
+  } else if (onlyIfPresent) return false;
+  const entry = cfg.mcpServers?.braindump;
+  if (onlyIfPresent && !entry) return false;
+  const { command, args, env } = mcpLaunch();
+  if (entry && norm(entry.command) === norm(command) && norm(entry.args?.[0]) === norm(args[0])) return false;
+  if (raw != null) fs.writeFileSync(file + '.bak', raw);
+  else fs.mkdirSync(path.dirname(file), { recursive: true });
+  cfg.mcpServers = { ...(cfg.mcpServers ?? {}), braindump: { command, args, env } };
+  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+  return true;
 }
 
 type McpEntry = { command?: string; args?: string[]; env?: Record<string, string> };
@@ -231,21 +266,9 @@ async function registerClaudeCode() {
 
 ipcMain.handle('sys:registerClaudeDesktop', async () => {
   await ensureMcpRuntime();
-  const file = claudeDesktopConfigPath();
-  let cfg: { mcpServers?: Record<string, unknown> } = {};
-  if (fs.existsSync(file)) {
-    const raw = fs.readFileSync(file, 'utf8');
-    try {
-      cfg = JSON.parse(raw || '{}');
-    } catch {
-      throw new Error(`${file} is not valid JSON; fix it or add the entry by hand`);
-    }
-    fs.writeFileSync(file + '.bak', raw);
-  } else fs.mkdirSync(path.dirname(file), { recursive: true });
-  const { command, args, env } = mcpLaunch();
-  cfg.mcpServers = { ...(cfg.mcpServers ?? {}), braindump: { command, args, env } };
-  fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
-  return { file, links: claudeLinks() };
+  const files = claudeDesktopConfigPaths();
+  for (const file of files) writeDesktopEntry(file, false);
+  return { file: files[0], links: claudeLinks() };
 });
 
 ipcMain.handle('sys:copy', (_e, text: string) => clipboard.writeText(text));
