@@ -5,8 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { dataDir, defaultDbPath, ensureIndex, openDb, warmup } from '../core';
 import { makeApi, READ_ONLY } from './api';
+import { ensureMcpRuntime, mcpPaths } from './mcpRuntime';
 import { setupUpdates } from './updates';
 
+// Testing hooks: run a second copy against its own profile without touching Claude's configs.
+if (process.env.BD_USER_DATA) app.setPath('userData', process.env.BD_USER_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let main: BrowserWindow | null = null;
@@ -107,27 +110,40 @@ function appIcon(size: number) {
 // ---------- MCP registration ----------
 
 function mcpLaunch() {
-  // In the installed app the server must run from inside app.asar: its dependencies
-  // (@modelcontextprotocol/sdk, zod, ...) live there, and Electron's Node mode can read asar
-  // paths. Native modules still load from app.asar.unpacked automatically.
-  const server = path.join(app.getAppPath(), 'out', 'mcp', 'server.mjs');
-  return { command: process.execPath, args: [server], env: { ELECTRON_RUN_AS_NODE: '1' }, serverExists: fs.existsSync(server) };
+  // Installed app: Claude runs a private per-version copy (see mcpRuntime.ts) so the installer
+  // never has to replace files a Claude session is using. The server runs from inside app.asar
+  // (its dependencies live there); native modules load from app.asar.unpacked automatically.
+  const p = mcpPaths();
+  return { command: p.command, args: [p.server], env: { ELECTRON_RUN_AS_NODE: '1' }, serverExists: p.ready };
 }
 
-/** 0.1.0 registered the server from app.asar.unpacked, where it can't find its dependencies. Fix our own Claude Desktop entry. */
-function migrateClaudeDesktopEntry() {
+/**
+ * Keep existing Claude registrations pointed at this version's copy: after an update (or from
+ * older versions that ran the server from the install folder), rewrite our Claude Desktop entry
+ * and re-register with Claude Code through its CLI. Entries that don't exist are left alone.
+ */
+async function syncClaudeRegistrations() {
+  if (!app.isPackaged || process.env.BD_SKIP_CLAUDE_SYNC === '1') return;
+  await ensureMcpRuntime();
+  const want = norm(mcpLaunch().args[0]);
   try {
     const file = claudeDesktopConfigPath();
-    if (!app.isPackaged || !fs.existsSync(file)) return;
-    const cfg = JSON.parse(fs.readFileSync(file, 'utf8') || '{}') as { mcpServers?: Record<string, { command?: string; args?: string[]; env?: Record<string, string> }> };
-    const entry = cfg.mcpServers?.braindump;
-    if (!entry?.args?.some((a) => a.includes('app.asar.unpacked'))) return;
-    const { command, args, env } = mcpLaunch();
-    cfg.mcpServers!.braindump = { command, args, env };
-    fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+    if (fs.existsSync(file)) {
+      const raw = fs.readFileSync(file, 'utf8');
+      const cfg = JSON.parse(raw || '{}') as { mcpServers?: Record<string, McpEntry> };
+      const entry = cfg.mcpServers?.braindump;
+      if (entry && norm(entry.args?.[0]) !== want) {
+        fs.writeFileSync(file + '.bak', raw);
+        const { command, args, env } = mcpLaunch();
+        cfg.mcpServers!.braindump = { command, args, env };
+        fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+      }
+    }
   } catch {
-    // Leave a config we can't read alone; Settings shows the right values.
+    // Leave a config we can't read alone; Settings shows its status.
   }
+  const code = readEntry(path.join(os.homedir(), '.claude.json'), (j) => (j.mcpServers as Record<string, McpEntry> | undefined)?.braindump);
+  if (code && norm(code.args?.[0]) !== want && claudeCli()) await registerClaudeCode().catch(() => {});
 }
 
 function claudeDesktopConfigPath() {
@@ -170,7 +186,8 @@ function claudeCodeCommand() {
   return `claude mcp add braindump --scope user -e ELECTRON_RUN_AS_NODE=1 -- ${q(l.command)} ${q(l.args[0])}`;
 }
 
-ipcMain.handle('sys:mcpInfo', () => {
+ipcMain.handle('sys:mcpInfo', async () => {
+  await ensureMcpRuntime().catch((e) => console.error('MCP runtime setup failed', e));
   const l = mcpLaunch();
   const cmd = claudeCodeCommand();
   return {
@@ -187,8 +204,11 @@ ipcMain.handle('sys:mcpInfo', () => {
 });
 
 /** Registers BrainDump with Claude Code through its own CLI (replacing any older entry). */
-ipcMain.handle('sys:registerClaudeCode', async () => {
+ipcMain.handle('sys:registerClaudeCode', () => registerClaudeCode());
+
+async function registerClaudeCode() {
   if (!claudeCli()) throw new Error('Claude Code CLI not found. Copy the line below and paste it into Claude Code instead.');
+  await ensureMcpRuntime();
   const run = (c: string) =>
     new Promise<string>((resolve, reject) =>
       exec(c, { timeout: 60_000, windowsHide: true }, (err, out, errOut) => (err ? reject(new Error((errOut || err.message).trim().split('\n')[0])) : resolve(out))),
@@ -196,9 +216,10 @@ ipcMain.handle('sys:registerClaudeCode', async () => {
   await run('claude mcp remove braindump -s user').catch(() => {});
   await run(claudeCodeCommand());
   return claudeLinks();
-});
+}
 
-ipcMain.handle('sys:registerClaudeDesktop', () => {
+ipcMain.handle('sys:registerClaudeDesktop', async () => {
+  await ensureMcpRuntime();
   const file = claudeDesktopConfigPath();
   let cfg: { mcpServers?: Record<string, unknown> } = {};
   if (fs.existsSync(file)) {
@@ -249,7 +270,7 @@ const watcher = setInterval(() => {
 app.on('second-instance', () => showMain());
 
 app.whenReady().then(async () => {
-  migrateClaudeDesktopEntry();
+  void syncClaudeRegistrations().catch((e) => console.error('MCP runtime setup failed', e));
   await ensureIndex(db).catch((e) => console.error('re-index failed', e));
   setupUpdates(db, (version) => {
     tray?.setToolTip(`BrainDump: version ${version} is available`);

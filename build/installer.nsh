@@ -1,21 +1,18 @@
 ; BrainDump installer customisations (included by electron-builder via nsis.include).
 
-; Claude Desktop and Claude Code run BrainDump's MCP server as background BrainDump.exe processes.
-; The default check asks the user to close them and gives up if one is still there (Claude may
-; restart it), which blocks updates with "BrainDump cannot be closed". Instead, force-close every
-; BrainDump.exe of this user, re-checking for up to ~10 seconds. Claude reconnects on its own later.
+; Before installing, close any BrainDump running from the install folder ($INSTDIR).
+; Claude Desktop / Claude Code run BrainDump's MCP server from a separate per-version copy in
+; %LOCALAPPDATA%\BrainDump\mcp-runtime (0.1.5+), so those connections are left running.
+; Versions before 0.1.5 ran it from the install folder; those processes are closed here too,
+; re-checking for up to ~10 seconds because Claude may restart them.
 !macro customCheckAppRunning
-  DetailPrint "Closing BrainDump (including Claude's BrainDump connections)..."
-  StrCpy $R1 0
-  bd_close_loop:
+  DetailPrint "Closing BrainDump..."
+  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = '$INSTDIR\'; for ($$i = 0; $$i -lt 20; $$i++) { $$p = @(Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith($$d, [StringComparison]::OrdinalIgnoreCase) }); if ($$p.Count -eq 0) { exit 0 }; $$p | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 500 }; exit 1"`
+  Pop $R0
+  ; PowerShell missing or blocked: fall back to closing BrainDump.exe processes by name.
+  StrCmp $R0 0 bd_close_done
     nsExec::Exec `"$SYSDIR\taskkill.exe" /F /T /IM "${APP_EXECUTABLE_FILENAME}" /FI "USERNAME eq %USERNAME%"`
     Pop $R0
-    Sleep 500
-    ; findstr exits 0 when a BrainDump.exe process is still listed
-    nsExec::Exec `"$SYSDIR\cmd.exe" /C "$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${APP_EXECUTABLE_FILENAME}" /FO CSV /NH | "$SYSDIR\findstr.exe" /B /I /C:"$\"${APP_EXECUTABLE_FILENAME}$\""`
-    Pop $R0
-    IntOp $R1 $R1 + 1
-    StrCmp $R0 0 0 bd_close_done
-    IntCmp $R1 20 bd_close_done bd_close_loop bd_close_done
+    Sleep 1000
   bd_close_done:
 !macroend
