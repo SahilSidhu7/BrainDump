@@ -18,7 +18,7 @@ export function CaptureBox({ compact, onSaved }: { compact?: boolean; onSaved?: 
     if (!text.trim() || busy) return;
     setBusy(true);
     try {
-      const r = await api.addNote({ text, kind, projectId });
+      const r = await api.addNote({ text, kind, projectId: projectId ?? undefined });
       setText('');
       onSaved?.(r);
       if (!compact) toast(<SavedToast r={r} />);
@@ -67,19 +67,40 @@ export function CaptureBox({ compact, onSaved }: { compact?: boolean; onSaved?: 
 
 export function SavedToast({ r }: { r: Saved }) {
   const [moved, setMoved] = useState<string | null>(null);
+  const [project, setProject] = useState(r.project);
+  const unfiled = r.note.branch_id == null && !moved;
   return (
     <div>
       <div>
         {r.note.kind !== 'note' && <span className="chip mr-1.5 capitalize">{r.note.kind}</span>}
-        {r.note.branch_id == null && !moved ? (
+        {unfiled && project ? (
+          <>Saved to project <b className="text-accent2">{project.name}</b></>
+        ) : unfiled ? (
           <>Saved to <b className="text-accent2">Inbox</b><span className="text-dim">: no branch fits yet</span></>
         ) : (
           <>Filed under <b className="text-accent2">{moved ?? r.path}</b></>
         )}
         {r.score != null && !moved && r.note.branch_id != null && <span className="text-dim"> · match {(r.score * 100).toFixed(0)}%</span>}
       </div>
+      {project && !unfiled && <div className="text-xs text-dim">Linked to project {project.name}</div>}
       {r.related.length > 0 && <div className="text-xs text-dim">Also related to {r.related.join(', ')}</div>}
-      {r.suggestionId && <div className="mt-1 text-xs text-accent2">Similar Inbox notes found. A new branch was suggested in the Inbox.</div>}
+      {r.suggestionId && !project && <div className="mt-1 text-xs text-accent2">Similar Inbox notes found. A new branch was suggested in the Inbox.</div>}
+      {unfiled && !project && (
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-xs text-dim">Keep with</span>
+          <ProjectSelect
+            value={null}
+            emptyLabel="a project..."
+            className="text-xs"
+            onChange={async (p) => {
+              if (p == null) return;
+              await api.linkNote(r.note.id, p);
+              const found = (await api.listProjects()).find((x) => x.id === p);
+              setProject(found ? { id: found.id, name: found.name } : null);
+            }}
+          />
+        </div>
+      )}
       <div className="mt-2 flex items-center gap-2">
         <span className="text-xs text-dim">Move to</span>
         <BranchSelect
@@ -89,8 +110,9 @@ export function SavedToast({ r }: { r: Saved }) {
             setMoved(await api.branchPath(b));
           }}
           onNew={() => openNewBranch({ ...r.note, onCreated: setMoved })}
+          emptyLabel={project ? 'No branch (stays with project)' : undefined}
         />
-        {r.note.branch_id == null && !moved && (
+        {unfiled && !project && (
           <button className="btn-primary px-2 py-1 text-xs" onClick={() => openNewBranch({ ...r.note, onCreated: setMoved })}>
             + New branch
           </button>
@@ -118,7 +140,8 @@ export function CaptureWindow() {
           <div className="flex-1" />
           {last && (
             <span>
-              Saved to <b className="text-ink">{last.path}</b>
+              Saved to <b className="text-ink">{last.note.branch_id == null && last.project ? last.project.name : last.path}</b>
+              {last.note.branch_id != null && last.project && <span> · {last.project.name}</span>}
             </span>
           )}
         </div>

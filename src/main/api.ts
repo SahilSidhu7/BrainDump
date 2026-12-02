@@ -19,11 +19,10 @@ export function makeApi(db: DB) {
     addNote: (i: { text: string; title?: string; kind?: string; projectId?: number | null; branchId?: number | null }) => core.addNote(db, i),
     updateNote: (id: number, p: { text?: string; title?: string; kind?: string }) => core.updateNote(db, id, p),
     moveNote: (id: number, branchId: number | null) => core.moveNote(db, id, branchId),
-    linkNote: (id: number, projectId: number | null) =>
-      db.prepare('UPDATE notes SET project_id = ? WHERE id = ?').run(projectId, id).changes,
+    linkNote: (id: number, projectId: number | null) => core.linkNote(db, id, projectId),
     deleteNote: (id: number) => core.deleteNote(db, id),
     getNote: (id: number) => core.getNote(db, id),
-    listNotes: (o: { branchId?: number | null; projectId?: number; limit?: number }) => core.listNotes(db, o),
+    listNotes: (o: { branchId?: number | null; projectId?: number; inbox?: boolean; limit?: number }) => core.listNotes(db, o),
     search: (q: string, k?: number) => core.search(db, q, k),
     // inbox
     listSuggestions: () => core.listSuggestions(db),
@@ -55,7 +54,7 @@ export function makeApi(db: DB) {
     settings: () => core.allSettings(db),
     setSetting: (k: string, v: string) => core.setSetting(db, k, v),
     counts: () => ({
-      inbox: (db.prepare('SELECT count(*) c FROM notes WHERE branch_id IS NULL').get() as { c: number }).c,
+      inbox: (db.prepare('SELECT count(*) c FROM notes WHERE branch_id IS NULL AND project_id IS NULL').get() as { c: number }).c,
       suggestions: (db.prepare("SELECT count(*) c FROM suggestions WHERE status = 'pending'").get() as { c: number }).c,
       notes: (db.prepare('SELECT count(*) c FROM notes').get() as { c: number }).c,
       projects: (db.prepare('SELECT count(*) c FROM projects').get() as { c: number }).c,

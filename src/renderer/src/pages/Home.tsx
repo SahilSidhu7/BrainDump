@@ -20,7 +20,7 @@ export function Home({ go }: { go: (r: string) => void }) {
         {notes?.length === 0 && <Empty>Nothing here yet. Write your first thought above, or press Ctrl+Shift+Space anywhere.</Empty>}
         <div className="space-y-0.5">
           {notes?.map((n) => (
-            <NoteRow key={n.id} note={n} path={branchLabel(branches, n.branch_id)} onOpen={setOpen} />
+            <NoteRow key={n.id} note={n} path={n.project_id != null ? `▦ ${pname(n.project_id)}` : branchLabel(branches, n.branch_id)} onOpen={setOpen} />
           ))}
         </div>
       </div>

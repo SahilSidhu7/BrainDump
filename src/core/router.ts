@@ -161,7 +161,7 @@ export function maybeSuggestBranch(db: DB, noteId: number): number | null {
   const thr = getNum(db, 'clusterThreshold');
   const min = getNum(db, 'clusterMin');
   const inbox = db
-    .prepare('SELECT id, title, body, embedding FROM notes WHERE branch_id IS NULL')
+    .prepare('SELECT id, title, body, embedding FROM notes WHERE branch_id IS NULL AND project_id IS NULL')
     .all() as { id: number; title: string; body: string; embedding: Buffer }[];
   const me = inbox.find((n) => n.id === noteId);
   if (!me) return null;

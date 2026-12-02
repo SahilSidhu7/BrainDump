@@ -1,4 +1,4 @@
-import { DB, now } from './db';
+import { DB, getNum, now } from './db';
 import { embed, embedQuery, toBlob } from './embed';
 import { noteText } from './maintenance';
 import { detectKind } from './kind';
@@ -30,9 +30,34 @@ export interface CaptureResult {
   score: number | null;
   related: string[];
   suggestionId: number | null;
+  /** The project the note is linked to (given, or found by name in the text). */
+  project: { id: number; name: string } | null;
 }
 
-/** Store a note and file it by meaning. `branchId` forces a location (null = Inbox). */
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The project a note names, e.g. "BrainDump: code-sign the installer" -> BrainDump.
+ * Whole-word, case-insensitive; the longest matching name wins. Archived projects are ignored.
+ */
+export function mentionedProject(db: DB, text: string): { id: number; name: string } | null {
+  const projects = db
+    .prepare("SELECT id, name FROM projects WHERE status != 'archived' AND length(trim(name)) >= 3")
+    .all() as { id: number; name: string }[];
+  let best: { id: number; name: string } | null = null;
+  for (const p of projects) {
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(p.name.trim())}($|[^\\p{L}\\p{N}])`, 'iu');
+    if (re.test(text) && (!best || p.name.length > best.name.length)) best = p;
+  }
+  return best;
+}
+
+/**
+ * Store a note and file it by meaning. `branchId` forces a location (null = Inbox).
+ * `projectId` links it to a project; when left out, a project named in the text is linked
+ * automatically (pass null to opt out). A project note that fits no branch stays with its
+ * project instead of going to the Inbox.
+ */
 export async function addNote(
   db: DB,
   input: { text: string; title?: string; kind?: string; projectId?: number | null; branchId?: number | null },
@@ -42,21 +67,32 @@ export async function addNote(
   const title = input.title?.trim() || deriveTitle(text);
   const v = await embed(noteText(title, text));
   const kind = !input.kind || input.kind === 'auto' ? await detectKind(text, v) : input.kind;
+  const project =
+    input.projectId != null
+      ? ((db.prepare('SELECT id, name FROM projects WHERE id = ?').get(input.projectId) as { id: number; name: string } | undefined) ?? null)
+      : input.projectId === undefined
+        ? mentionedProject(db, `${title}\n${text}`)
+        : null;
   const result = db.transaction(() => {
     const t = now();
     const r = db
       .prepare(
         'INSERT INTO notes(branch_id, project_id, title, body, kind, embedding, created_at, updated_at) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?)',
       )
-      .run(input.projectId ?? null, title, text, kind, toBlob(v), t, t);
+      .run(project?.id ?? null, title, text, kind, toBlob(v), t, t);
     const id = Number(r.lastInsertRowid);
     setVec(db, 'note_vec', id, v);
-    const p =
+    let p =
       input.branchId !== undefined
-        ? { branchId: input.branchId, score: null, related: [], candidates: [] }
+        ? { branchId: input.branchId, score: null, related: [] as number[], candidates: [] as { branchId: number; sim: number }[] }
         : decide(db, v, id);
+    // A project note lives with its project; it also goes into a branch only on a strong match,
+    // so a weak topical overlap doesn't pull it into an unrelated branch.
+    if (project && input.branchId === undefined && p.branchId != null && (p.score ?? 0) < getNum(db, 'strongThreshold'))
+      p = { ...p, branchId: null, related: [] };
     applyPlacement(db, id, p);
-    const suggestionId = p.branchId == null ? maybeSuggestBranch(db, id) : null;
+    // Project notes never go to the Inbox, so they don't feed new-branch suggestions either.
+    const suggestionId = p.branchId == null && !project ? maybeSuggestBranch(db, id) : null;
     return { id, p, suggestionId };
   })();
   return {
@@ -65,7 +101,15 @@ export async function addNote(
     score: result.p.score,
     related: result.p.related.map((b) => branchPath(db, b)),
     suggestionId: result.suggestionId,
+    project,
   };
+}
+
+/** Link a note to a project (null unlinks it; an unfiled note then returns to the Inbox). */
+export function linkNote(db: DB, id: number, projectId: number | null): Note {
+  if (!getNote(db, id)) throw new Error(`No note ${id}`);
+  db.prepare('UPDATE notes SET project_id = ?, updated_at = ? WHERE id = ?').run(projectId, now(), id);
+  return getNote(db, id)!;
 }
 
 export async function updateNote(db: DB, id: number, patch: { text?: string; title?: string; kind?: string }) {
@@ -114,9 +158,14 @@ export function getNote(db: DB, id: number): Note | undefined {
   return db.prepare(`SELECT ${NOTE_COLS} FROM notes WHERE id = ?`).get(id) as Note | undefined;
 }
 
-export function listNotes(db: DB, opts: { branchId?: number | null; projectId?: number; limit?: number } = {}): Note[] {
+/**
+ * Notes, newest first. `inbox: true` means unfiled AND not linked to a project, which is what
+ * the Inbox shows (`branchId: null` alone also includes project notes that fit no branch).
+ */
+export function listNotes(db: DB, opts: { branchId?: number | null; projectId?: number; inbox?: boolean; limit?: number } = {}): Note[] {
   const where: string[] = [];
   const args: unknown[] = [];
+  if (opts.inbox) where.push('branch_id IS NULL AND project_id IS NULL');
   if (opts.branchId !== undefined) {
     where.push('branch_id IS ?');
     args.push(opts.branchId);

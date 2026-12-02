@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, ago, bridge, ProjectDoc, STATUSES, useLive } from '../api';
+import { api, ago, bridge, Note, ProjectDoc, STATUSES, useLive } from '../api';
 import { Markdown, NoteModal, NoteRow, useAction, useToast } from '../components';
 
 export function ProjectPage({ id, go }: { id: number; go: (r: string) => void }) {
@@ -71,23 +71,18 @@ export function ProjectPage({ id, go }: { id: number; go: (r: string) => void })
       </div>
 
       <aside className="space-y-4">
+        <ProjectNotes projectId={id} notes={linked ?? []} onOpen={setOpenNote} />
         <div className="card p-4">
           <h3 className="mb-2 text-xs font-semibold tracking-wider text-dim uppercase">Related ideas from your graph</h3>
           {related == null && <div className="text-sm text-dim">Searching...</div>}
           {related?.length === 0 && <div className="text-sm text-dim">Add a summary or idea-raw to find related notes.</div>}
-          {related?.map((h) => (
+          {related?.filter((h) => !linked?.some((n) => n.id === h.id)).map((h) => (
             <button key={h.id} className="block w-full rounded px-2 py-1.5 text-left hover:bg-panel2" onClick={() => setOpenNote(h.id)}>
               <div className="truncate text-sm">{h.title}</div>
               <div className="truncate text-xs text-dim">{h.path} · {(h.score * 100).toFixed(0)}%</div>
             </button>
           ))}
         </div>
-        {linked && linked.length > 0 && (
-          <div className="card p-3">
-            <h3 className="mb-1 px-1 text-xs font-semibold tracking-wider text-dim uppercase">Linked notes</h3>
-            {linked.map((n) => <NoteRow key={n.id} note={n} onOpen={setOpenNote} />)}
-          </div>
-        )}
         <ActivityLog projectId={id} activity={activity ?? []} />
         <button
           className="btn-ghost text-xs text-ink underline decoration-dotted"
@@ -103,6 +98,44 @@ export function ProjectPage({ id, go }: { id: number; go: (r: string) => void })
         </button>
       </aside>
       {openNote != null && <NoteModal id={openNote} onClose={() => setOpenNote(null)} />}
+    </div>
+  );
+}
+
+/** Notes that belong to this project: add one right here, or link any note from the Inbox or Claude. */
+function ProjectNotes({ projectId, notes, onOpen }: { projectId: number; notes: Note[]; onOpen: (id: number) => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const run = useAction();
+  const add = run(async () => {
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    try {
+      await api.addNote({ text: text.trim(), projectId });
+      setText('');
+    } finally {
+      setBusy(false);
+    }
+  });
+  return (
+    <div className="card p-4">
+      <h3 className="mb-2 text-xs font-semibold tracking-wider text-dim uppercase">Notes ({notes.length})</h3>
+      <input
+        className="input mb-2 py-1.5 text-sm"
+        placeholder={busy ? 'Saving...' : 'Add a note to this project... (Enter)'}
+        value={text}
+        disabled={busy}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') void add(); }}
+      />
+      {notes.length === 0 && (
+        <div className="text-xs text-dim">
+          Notes that name this project are linked here automatically. You can also link one from the Inbox, or from any note's Project field.
+        </div>
+      )}
+      <div className="max-h-80 overflow-y-auto">
+        {notes.map((n) => <NoteRow key={n.id} note={n} onOpen={onOpen} />)}
+      </div>
     </div>
   );
 }

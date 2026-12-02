@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { api, Suggestion, useLive } from '../api';
-import { BranchSelect, Empty, NoteModal, openNewBranch, useAction, useToast } from '../components';
+import { BranchSelect, Empty, NoteModal, openNewBranch, ProjectSelect, useAction, useToast } from '../components';
 
 export function Inbox() {
-  const [notes] = useLive(() => api.listNotes({ branchId: null, limit: 500 }), []);
+  const [notes] = useLive(() => api.listNotes({ inbox: true, limit: 500 }), []);
   const [suggestions] = useLive(() => api.listSuggestions(), []);
   const [open, setOpen] = useState<number | null>(null);
   const run = useAction();
@@ -24,7 +24,7 @@ export function Inbox() {
         </button>
       </div>
       <p className="text-sm text-dim">
-        Notes land here when no branch is a close enough match. Use <b>+ New branch</b> to start a topic from any note, or wait: when several Inbox notes are about the same thing, BrainDump suggests a branch for them. You can also ask Claude to "review my BrainDump inbox".
+        Notes land here when no branch is a close enough match. Link a note to a project to keep it with that project, use <b>+ New branch</b> to start a topic from it, or wait: when several Inbox notes are about the same thing, BrainDump suggests a branch for them. You can also ask Claude to "review my BrainDump inbox".
       </p>
 
       {suggestions && suggestions.length > 0 && (
@@ -46,6 +46,16 @@ export function Inbox() {
                   best match {n.score != null ? `${(n.score * 100).toFixed(0)}%` : 'n/a'}
                 </div>
               </button>
+              <ProjectSelect
+                value={null}
+                emptyLabel="Link to project..."
+                className="max-w-44 text-xs"
+                onChange={run(async (p) => {
+                  if (p == null) return;
+                  await api.linkNote(n.id, p);
+                  toast('Linked to the project. It now lives on the project page.');
+                })}
+              />
               <button className="btn shrink-0 py-1 text-xs" title="Create a branch for this note and file it there" onClick={() => openNewBranch(n)}>
                 + New branch
               </button>

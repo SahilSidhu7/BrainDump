@@ -102,11 +102,14 @@ export function BranchSelect({
   includeInbox = true,
   className = '',
   onNew,
+  emptyLabel,
 }: {
   value: number | null;
   onChange: (id: number | null) => void;
   includeInbox?: boolean;
   className?: string;
+  /** Overrides the label of the "no branch" option. */
+  emptyLabel?: string;
   /** When set, the list ends with "+ New branch..." which calls this instead of changing the value. */
   onNew?: () => void;
 }) {
@@ -121,7 +124,7 @@ export function BranchSelect({
         onChange(e.target.value === '' ? null : Number(e.target.value));
       }}
     >
-      <option value="">{includeInbox ? 'Inbox' : '(top level)'}</option>
+      <option value="">{emptyLabel ?? (includeInbox ? 'Inbox' : '(top level)')}</option>
       {sorted.map((b) => (
         <option key={b.id} value={b.id}>
           {branchLabel(branches, b.id)}
@@ -216,11 +219,21 @@ function NewBranchFromNote({ note, onClose }: { note: NoteRef; onClose: () => vo
   );
 }
 
-export function ProjectSelect({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) {
+export function ProjectSelect({
+  value,
+  onChange,
+  emptyLabel = 'No project',
+  className = '',
+}: {
+  value: number | null;
+  onChange: (id: number | null) => void;
+  emptyLabel?: string;
+  className?: string;
+}) {
   const [projects] = useLive(() => api.listProjects(), []);
   return (
-    <select className="input w-auto py-1" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
-      <option value="">No project</option>
+    <select className={`input w-auto py-1 ${className}`} value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+      <option value="">{emptyLabel}</option>
       {(projects ?? []).map((p: Project) => (
         <option key={p.id} value={p.id}>
           {p.name}

@@ -260,7 +260,7 @@ function BranchPanel({ branch, onDeleted }: { branch: Branch; onDeleted: () => v
 }
 
 function BranchNotes({ branchId, title }: { branchId: number | null; title: string }) {
-  const [notes] = useLive(() => api.listNotes({ branchId, limit: 300 }), [branchId]);
+  const [notes] = useLive(() => api.listNotes(branchId === null ? { inbox: true, limit: 300 } : { branchId, limit: 300 }), [branchId]);
   const [open, setOpen] = useState<number | null>(null);
   return (
     <div className="p-3">

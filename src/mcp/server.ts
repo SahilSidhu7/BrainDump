@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createRequire } from 'node:module';
 import {
   acceptSuggestion, addNote, branchPath, createBranch, dismissSuggestion, findBranch, getDoc, getNote, importProject,
-  listActivity, listBranches, listDocs, listEdges, listNotes, listProjects, listSuggestions, listTemplates, logActivity,
+  linkNote, listActivity, listBranches, listDocs, listEdges, listNotes, listProjects, listSuggestions, listTemplates, logActivity,
   moveNote, openDb, relatedIdeas, requireProject, saveTemplate, scanFolders, search, setStatus, STATUSES, updateBranch,
   upsertProject, writeDoc, getSetting, warmup, ensureIndex,
 } from '../core';
@@ -61,16 +61,16 @@ function tool<S extends z.ZodRawShape>(
 
 tool(
   'capture_note',
-  'Save a note/idea. It is auto-filed into the best matching branch by local semantic similarity, or the Inbox if nothing fits. Optionally link it to a project.',
+  'Save a note/idea. It is auto-filed into the best matching branch by local semantic similarity. Notes about a project belong with that project: pass `project` (a note that names a project is linked automatically). Project notes that fit no branch stay with the project; other unmatched notes go to the Inbox.',
   {
     text: z.string().describe('The note content (markdown ok)'),
     title: z.string().optional(),
     kind: z.enum(['auto', 'note', 'idea', 'log', 'task']).optional().describe('Leave out (or "auto") to detect it from the text'),
-    project: z.string().optional().describe('Project name to link the note to'),
+    project: z.string().optional().describe('Project name to keep the note with. Leave out to auto-link when the text names a project; "none" to skip linking'),
     branch: z.string().optional().describe('Force a branch (name or id) instead of auto-filing'),
   },
   async (a) => {
-    const projectId = a.project ? requireProject(db, a.project).id : undefined;
+    const projectId = !a.project ? undefined : a.project.toLowerCase() === 'none' ? null : requireProject(db, a.project).id;
     let branchId: number | undefined;
     if (a.branch) {
       const b = findBranch(db, a.branch);
@@ -78,7 +78,9 @@ tool(
       branchId = b.id;
     }
     const r = await addNote(db, { text: a.text, title: a.title, kind: a.kind, projectId, branchId });
-    let out = `Saved ${r.note.kind} #${r.note.id} -> ${r.path}${r.score != null ? ` (match ${r.score.toFixed(2)})` : ''}`;
+    const where = r.note.branch_id == null && r.project ? `project ${r.project.name}` : r.path;
+    let out = `Saved ${r.note.kind} #${r.note.id} -> ${where}${r.score != null && r.note.branch_id != null ? ` (match ${r.score.toFixed(2)})` : ''}`;
+    if (r.project && r.note.branch_id != null) out += `; linked to project ${r.project.name}`;
     if (r.related.length) out += `; also related: ${r.related.join(', ')}`;
     if (r.suggestionId) out += `. Inbox cluster found: suggestion #${r.suggestionId} proposes a new branch (see review_inbox).`;
     return out;
@@ -133,7 +135,7 @@ tool(
       }
     };
     walk(null, 0);
-    const inbox = listNotes(db, { branchId: null, limit: 1000 }).length;
+    const inbox = listNotes(db, { inbox: true, limit: 1000 }).length;
     const edges = listEdges(db).length;
     return (lines.join('\n') || '(no branches yet)') + `\nInbox: ${inbox} notes | cross-links: ${edges}`;
   },
@@ -175,8 +177,19 @@ tool('move_note', 'Move a note to a branch ("inbox" for the Inbox).', { id: z.nu
   return `Moved #${a.id} -> ${branchPath(db, target?.id ?? null)}`;
 });
 
-tool('review_inbox', 'Unfiled notes plus pending new-branch suggestions.', {}, () => {
-  const notes = listNotes(db, { branchId: null, limit: 40 });
+tool(
+  'link_note',
+  'Keep a note with a project (or "none" to unlink). Use it for Inbox notes that belong to a project instead of creating a branch for them.',
+  { id: z.number().int(), project: z.string() },
+  (a) => {
+    const p = a.project.toLowerCase() === 'none' ? null : requireProject(db, a.project);
+    const n = linkNote(db, a.id, p?.id ?? null);
+    return p ? `Linked #${n.id} "${clip(n.title, 60)}" to ${p.name}` : `Unlinked #${n.id}`;
+  },
+);
+
+tool('review_inbox', 'Unfiled notes (not linked to any project) plus pending new-branch suggestions. Notes about a project: use link_note.', {}, () => {
+  const notes = listNotes(db, { inbox: true, limit: 40 });
   const sugg = listSuggestions(db);
   const out = [`Inbox (${notes.length}):`, ...notes.map((n) => `  #${n.id} ${n.title}`)];
   if (sugg.length) {
@@ -217,7 +230,7 @@ tool(
 
 tool(
   'get_project',
-  'One project: status, summary, path, the list of its files (with sizes), recent activity. File bodies are included only for the slots you name.',
+  'One project: status, summary, path, the list of its files (with sizes), its notes, recent activity. File bodies are included only for the slots you name.',
   { project: z.string(), slots: z.array(z.string()).optional().describe('e.g. ["plan","tech-stack"]; omit for metadata only'), activity: z.number().int().optional() },
   (a) => {
     const p = requireProject(db, a.project);
@@ -227,6 +240,8 @@ tool(
       `Summary: ${p.summary || '-'}`,
       `Files: ${docs.map((d) => `${d.slot}(${d.body.length ? `${d.body.length}ch, ${day(d.updated_at)}` : 'empty'})`).join(', ')}`,
     ];
+    const notes = listNotes(db, { projectId: p.id, limit: 12 });
+    if (notes.length) out.push(`Notes (${notes.length === 12 ? '12+' : notes.length}): ` + notes.map((n) => `#${n.id} ${clip(n.title, 50)}`).join(' | '));
     const acts = listActivity(db, p.id, a.activity ?? 5);
     if (acts.length) out.push('Recent: ' + acts.map((x) => `${day(x.at)} ${x.actor} ${x.action} ${clip(x.detail, 60)}`).join(' | '));
     for (const s of a.slots ?? []) {

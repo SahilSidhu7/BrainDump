@@ -15,6 +15,7 @@ A local desktop "second brain". It files everything you write into a graph of to
 - **Capture anything:** type a note in the app or press **Ctrl+Shift+Space** from anywhere. A local embedding model files it into the best matching branch, or into the Inbox if nothing fits.
 - **Graph of branches:** each branch has a name and a description, and you can nest branches. New notes are matched against the description and against the notes already in each branch. Dashed links connect branches that notes often sit between.
 - **Inbox and suggestions:** when several Inbox notes are about the same thing, BrainDump proposes a new branch for them. Accept it, rename it, or dismiss it.
+- **Project notes:** a note that names a project ("BrainDump: code-sign the installer") is linked to it automatically, or pick the project yourself. Project notes stay with the project (its Notes panel) instead of the Inbox, and only also go into a branch on a strong match. Inbox notes can be moved onto a project with *Link to project*.
 - **Projects without upkeep:** every project has a status (idea, planning, active, paused, done or archived), template files (idea-raw, plan, tech-stack, how-it-works and any others you add), an activity log, and "related ideas" pulled from your graph. Claude keeps this up to date through MCP.
 - **Templates:** define your own sets of files, for example *Research* = question, sources, findings.
 - **Laptop scan:** finds git repos and projects (package.json, pyproject, Cargo, go.mod, ...) and imports their README and detected tech stack.
@@ -73,7 +74,7 @@ Things to say to Claude:
 - "Review my BrainDump inbox and organise it." (`review_inbox`, `accept_suggestion`, `create_branch`)
 - The **project_checkin** and **import_my_projects** prompts run these routines with as few calls as possible.
 
-Full tool list: `capture_note`, `search`, `get_note`, `list_branches`, `create_branch`, `update_branch`, `move_note`, `review_inbox`, `accept_suggestion`, `list_projects`, `get_project`, `upsert_project`, `write_project_doc`, `set_status`, `log_activity`, `related_ideas`, `list_templates`, `save_template`, `scan_folders`, `import_project`.
+Full tool list: `capture_note`, `search`, `get_note`, `list_branches`, `create_branch`, `update_branch`, `move_note`, `link_note`, `review_inbox`, `accept_suggestion`, `list_projects`, `get_project`, `upsert_project`, `write_project_doc`, `set_status`, `log_activity`, `related_ideas`, `list_templates`, `save_template`, `scan_folders`, `import_project`.
 
 ## How filing works
 
