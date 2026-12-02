@@ -3,20 +3,31 @@ import { exec, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { dataDir, defaultDbPath, ensureIndex, openDb, warmup } from '../core';
+import { dataDir, defaultDbPath, ensureIndex, migrateDataDir, openDb, warmup } from '../core';
 import { makeApi, READ_ONLY } from './api';
 import { ensureMcpRuntime, mcpPaths } from './mcpRuntime';
 import { setupUpdates } from './updates';
 
 // Testing hooks: run a second copy against its own profile without touching Claude's configs.
 if (process.env.BD_USER_DATA) app.setPath('userData', process.env.BD_USER_DATA);
-if (!app.requestSingleInstanceLock()) app.quit();
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
 
 let main: BrowserWindow | null = null;
 let capture: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
 
+// 0.1.6 moved the data folder out of AppData (see dataDir); move it once, before opening the database.
+if (primary) {
+  try {
+    const m = migrateDataDir();
+    if (m.moved) console.log(`Moved BrainDump data from ${m.from} to ${m.to}`);
+    else if (m.reason !== 'already moved' && m.reason !== 'nothing to move') console.warn(`Data folder not moved: ${m.reason}`);
+  } catch (e) {
+    console.error('Moving the data folder failed; still using the old one', e);
+  }
+}
 const db = openDb();
 const api = makeApi(db);
 const preload = path.join(__dirname, '../preload/index.js');

@@ -23,7 +23,7 @@ A local desktop "second brain". It files everything you write into a graph of to
 - **Paper or Ink:** a black-and-white notebook look, with a Paper (light) / Ink (dark) switch at the bottom of the sidebar. The first time, it follows your system theme.
 - **Cheap on credits:** embedding, search and filing all run locally and for free. The MCP tools return short summaries and only send full file bodies when Claude asks for them.
 
-Everything is stored locally in one SQLite file (`%APPDATA%\BrainDump\braindump.db`) using sqlite-vec for vectors. The embedding model is `bge-base-en-v1.5`, which runs on your CPU. It downloads once, about 440 MB, then works offline.
+Everything is stored locally in one SQLite file (`%USERPROFILE%\.braindump\braindump.db`; versions before 0.1.6 used `%APPDATA%\BrainDump`, and the app moves it on first launch) using sqlite-vec for vectors. The embedding model is `bge-base-en-v1.5`, which runs on your CPU. It downloads once, about 440 MB, then works offline.
 
 ## Install
 

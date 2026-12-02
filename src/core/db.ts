@@ -7,12 +7,85 @@ import { SCHEMA } from './schema';
 
 export type DB = Database.Database;
 
+/**
+ * Where BrainDump keeps its data: `~/.braindump` (e.g. C:\Users\you\.braindump).
+ *
+ * Before 0.1.6 it lived in %APPDATA%\BrainDump. That broke with the Claude desktop app, which is a
+ * packaged (MSIX) app: Windows redirects AppData writes from it and everything it launches
+ * (including BrainDump's MCP server) into a private copy, so Claude saw a stale database. The home
+ * folder isn't redirected. Until the app has moved the data (migrateDataDir, on first launch), the
+ * old folder is still used, so nothing ever opens an empty database by mistake.
+ */
+export function homeDataDir(): string {
+  return path.join(os.homedir(), '.braindump');
+}
+
+export function legacyDataDir(): string {
+  return path.join(process.env.APPDATA ?? path.join(os.homedir(), '.config'), 'BrainDump');
+}
+
 export function dataDir(): string {
-  const base =
-    process.env.BRAINDUMP_HOME ??
-    path.join(process.env.APPDATA ?? path.join(os.homedir(), '.config'), 'BrainDump');
+  let base = process.env.BRAINDUMP_HOME;
+  if (!base) {
+    const home = homeDataDir();
+    const legacy = legacyDataDir();
+    base = !fs.existsSync(path.join(home, 'braindump.db')) && fs.existsSync(path.join(legacy, 'braindump.db')) ? legacy : home;
+  }
   fs.mkdirSync(base, { recursive: true });
   return base;
+}
+
+export type Migration = { from: string; to: string; moved: boolean; reason?: string };
+
+/**
+ * One-time move from the old data folder to the new one. The database is copied with
+ * `VACUUM INTO` (a consistent snapshot that includes anything still in the WAL), checked with
+ * `integrity_check`, and only then used; the old folder is left in place as a backup with a note.
+ * The embedding model folder is moved (or copied if it can't be moved).
+ */
+export function migrateDataDir(from = legacyDataDir(), to = homeDataDir()): Migration {
+  const src = path.join(from, 'braindump.db');
+  const dest = path.join(to, 'braindump.db');
+  if (process.env.BRAINDUMP_HOME || process.env.BRAINDUMP_DB) return { from, to, moved: false, reason: 'custom location' };
+  if (fs.existsSync(dest)) return { from, to, moved: false, reason: 'already moved' };
+  if (!fs.existsSync(src)) return { from, to, moved: false, reason: 'nothing to move' };
+  fs.mkdirSync(to, { recursive: true });
+  const tmp = `${dest}.partial`;
+  fs.rmSync(tmp, { force: true });
+  const old = openDb(src);
+  try {
+    old.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+  } finally {
+    old.close();
+  }
+  const check = new Database(tmp);
+  let ok = false;
+  try {
+    check.loadExtension(vecExtensionPath());
+    ok = check.pragma('integrity_check', { simple: true }) === 'ok';
+  } finally {
+    check.close();
+  }
+  if (!ok) {
+    fs.rmSync(tmp, { force: true });
+    return { from, to, moved: false, reason: 'copy failed its integrity check' };
+  }
+  fs.renameSync(tmp, dest);
+  const models = path.join(from, 'models');
+  const newModels = path.join(to, 'models');
+  if (fs.existsSync(models) && !fs.existsSync(newModels)) {
+    try {
+      fs.renameSync(models, newModels);
+    } catch {
+      fs.cpSync(models, newModels, { recursive: true });
+    }
+  }
+  fs.writeFileSync(
+    path.join(from, 'MOVED.txt'),
+    `BrainDump's data moved to ${to} on ${new Date().toISOString()}.\r\n` +
+      `This braindump.db is the old copy, kept as a backup. BrainDump no longer reads it, so you can delete it once you're happy.\r\n`,
+  );
+  return { from, to, moved: true };
 }
 
 export function defaultDbPath(): string {
