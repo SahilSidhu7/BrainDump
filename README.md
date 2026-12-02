@@ -61,7 +61,7 @@ Build first (`npm run build`), then open **Settings → Connect Claude**:
 - **Claude Desktop:** click *Add to Claude Desktop*, which merges an entry into `claude_desktop_config.json` and keeps a `.bak` copy. Then restart Claude Desktop.
 - **Claude Code:** copy the `claude mcp add braindump ...` command shown there and run it once.
 
-The MCP server is a separate process that uses the same database, so the app doesn't need to be open. When the app *is* open, changes Claude makes appear within a second.
+The MCP server is a separate process that uses the same database, so the app doesn't need to be open. In the installed app, Claude runs it from a private per-version copy in `%LOCALAPPDATA%\BrainDump\mcp-runtime`, so updates never have to close Claude's connection; the app repoints Claude Desktop and Claude Code to the new copy after each update. When the app *is* open, changes Claude makes appear within a second.
 
 Things to say to Claude:
 
