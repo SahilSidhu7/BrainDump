@@ -135,6 +135,7 @@ export function openDb(file: string = defaultDbPath()): DB {
   db.pragma('busy_timeout = 5000');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  addColumn(db, 'branches', 'path', 'TEXT'); // 0.1.8: a folder a branch can point at
   const ins = db.prepare('INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, v);
   db.prepare('INSERT OR IGNORE INTO templates(name, kind, slots_json) VALUES (?, ?, ?)').run(
@@ -143,6 +144,12 @@ export function openDb(file: string = defaultDbPath()): DB {
     JSON.stringify(DEFAULT_TEMPLATE.slots),
   );
   return db;
+}
+
+/** Adds a column to an existing table when an older database doesn't have it yet. */
+function addColumn(db: DB, table: string, column: string, type: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
 
 export function getSetting(db: DB, key: string): string {

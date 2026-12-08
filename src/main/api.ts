@@ -10,9 +10,9 @@ export function makeApi(db: DB) {
     // graph
     listBranches: () => core.listBranches(db),
     listEdges: () => core.listEdges(db),
-    createBranch: (i: { name: string; description?: string; parentId?: number | null }) =>
+    createBranch: (i: { name: string; description?: string; parentId?: number | null; path?: string | null }) =>
       core.createBranch(db, i).then((b) => ({ branch: b, moved: core.rerouteInbox(db) })),
-    updateBranch: (id: number, p: { name?: string; description?: string; parentId?: number | null }) => core.updateBranch(db, id, p),
+    updateBranch: (id: number, p: { name?: string; description?: string; parentId?: number | null; path?: string | null }) => core.updateBranch(db, id, p),
     deleteBranch: (id: number) => core.deleteBranch(db, id),
     branchPath: (id: number | null) => core.branchPath(db, id),
     // notes

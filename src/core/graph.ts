@@ -6,6 +6,8 @@ export interface Branch {
   parent_id: number | null;
   name: string;
   description: string;
+  /** A folder on disk this branch is about (optional), opened from its page. */
+  path: string | null;
   note_count: number;
   created_at: number;
 }
@@ -17,7 +19,7 @@ export interface Edge {
   weight: number;
 }
 
-const BRANCH_COLS = 'id, parent_id, name, description, note_count, created_at';
+const BRANCH_COLS = 'id, parent_id, name, description, path, note_count, created_at';
 
 function setVec(db: DB, table: 'branch_vec' | 'note_vec', id: number, v: Float32Array) {
   const col = table === 'branch_vec' ? 'branch_id' : 'note_id';
@@ -32,7 +34,7 @@ export function branchText(name: string, description: string) {
 
 export async function createBranch(
   db: DB,
-  input: { name: string; description?: string; parentId?: number | null },
+  input: { name: string; description?: string; parentId?: number | null; path?: string | null },
 ): Promise<Branch> {
   const name = input.name.trim();
   if (!name) throw new Error('Branch name is required');
@@ -41,8 +43,8 @@ export async function createBranch(
   const v = await embedQuery(branchText(name, description));
   const id = db.transaction(() => {
     const r = db
-      .prepare('INSERT INTO branches(parent_id, name, description, desc_emb, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(input.parentId ?? null, name, description, toBlob(v), now());
+      .prepare('INSERT INTO branches(parent_id, name, description, path, desc_emb, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(input.parentId ?? null, name, description, input.path?.trim() || null, toBlob(v), now());
     const id = Number(r.lastInsertRowid);
     setVec(db, 'branch_vec', id, v);
     return id;
@@ -53,7 +55,7 @@ export async function createBranch(
 export async function updateBranch(
   db: DB,
   id: number,
-  patch: { name?: string; description?: string; parentId?: number | null },
+  patch: { name?: string; description?: string; parentId?: number | null; path?: string | null },
 ): Promise<Branch> {
   const b = getBranch(db, id);
   if (!b) throw new Error(`No branch ${id}`);
@@ -63,11 +65,13 @@ export async function updateBranch(
   if (parentId === id || (parentId != null && isDescendant(db, parentId, id))) {
     throw new Error('A branch cannot be moved under itself');
   }
+  const path = patch.path === undefined ? b.path : patch.path?.trim() || null;
   const v = await embedQuery(branchText(name, description));
-  db.prepare('UPDATE branches SET name = ?, description = ?, parent_id = ?, desc_emb = ? WHERE id = ?').run(
+  db.prepare('UPDATE branches SET name = ?, description = ?, parent_id = ?, path = ?, desc_emb = ? WHERE id = ?').run(
     name,
     description,
     parentId,
+    path,
     toBlob(v),
     id,
   );

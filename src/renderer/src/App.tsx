@@ -3,6 +3,8 @@ import { api, bridge, useLive, useUpdate } from './api';
 import { NewBranchHost, ToastHost } from './components';
 import { useTheme } from './theme';
 import { CaptureWindow } from './pages/Capture';
+import { BranchPage } from './pages/BranchPage';
+import { Branches } from './pages/Branches';
 import { Graph } from './pages/Graph';
 import { Home } from './pages/Home';
 import { Inbox } from './pages/Inbox';
@@ -14,6 +16,7 @@ import { Templates } from './pages/Templates';
 
 const NAV = [
   { r: 'home', label: 'Capture', icon: '✎' },
+  { r: 'branches', label: 'Branches', icon: '❖' },
   { r: 'graph', label: 'Graph', icon: '◈' },
   { r: 'inbox', label: 'Inbox', icon: '⇣' },
   { r: 'projects', label: 'Projects', icon: '▦' },
@@ -61,6 +64,8 @@ function Shell({ route }: { route: string }) {
   else if (top === 'inbox') page = <Inbox />;
   else if (top === 'projects') page = <Projects go={go} />;
   else if (top === 'project') page = <ProjectPage key={route} id={Number(route.split('/')[1])} go={go} />;
+  else if (top === 'branches') page = <Branches go={go} />;
+  else if (top === 'branch') page = <BranchPage key={route} id={Number(route.split('/')[1])} go={go} />;
   else if (top === 'search') page = <Search />;
   else if (top === 'templates') page = <Templates />;
   else if (top === 'settings') page = <Settings />;
@@ -76,7 +81,7 @@ function Shell({ route }: { route: string }) {
           <div className="text-xs text-dim">{counts ? `${counts.notes} notes · ${counts.projects} projects` : ' '}</div>
         </div>
         {NAV.map((n) => {
-          const active = top === n.r || (n.r === 'projects' && top === 'project');
+          const active = top === n.r || (n.r === 'projects' && top === 'project') || (n.r === 'branches' && top === 'branch');
           const badge = n.r === 'inbox' && counts ? counts.inbox + counts.suggestions : 0;
           return (
             <button

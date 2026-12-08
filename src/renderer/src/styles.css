@@ -133,6 +133,8 @@ h1 { font-weight: 600; }
 .md h2 { @apply mt-3 mb-2 text-lg font-semibold; }
 .md h3 { @apply mt-2 mb-1 font-semibold; }
 .md p { @apply my-2 leading-relaxed; }
+.md a.path-link { @apply cursor-pointer underline decoration-dotted underline-offset-2; }
+.md a.path-link:hover { @apply decoration-solid; }
 .md ul { @apply my-2 list-disc pl-5; }
 .md ol { @apply my-2 list-decimal pl-5; }
 .md code { @apply rounded-sm bg-panel2 px-1 py-0.5 font-mono text-[12.5px]; }

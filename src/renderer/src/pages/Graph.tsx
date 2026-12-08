@@ -239,6 +239,7 @@ function BranchPanel({ branch, onDeleted }: { branch: Branch; onDeleted: () => v
               Save
             </button>
           )}
+          <button className="btn" onClick={() => (location.hash = `branch/${branch.id}`)}>Open page →</button>
           <button className="btn" onClick={() => setAdding(true)}>+ Child branch</button>
           <div className="flex-1" />
           <button

@@ -122,7 +122,7 @@ tool(
       const b = findBranch(db, a.branch);
       if (!b) throw new Error(`No branch "${a.branch}"`);
       const notes = listNotes(db, { branchId: b.id, limit: 50 });
-      return `${branchPath(db, b.id)} -- ${b.description}\n` + (notes.map((n) => `  #${n.id} ${n.title}`).join('\n') || '  (empty)');
+      return `${branchPath(db, b.id)} -- ${b.description}${b.path ? `\nFolder: ${b.path}` : ''}\n` + (notes.map((n) => `  #${n.id} ${n.title}`).join('\n') || '  (empty)');
     }
     const all = listBranches(db);
     const kids = new Map<number | null, typeof all>();
@@ -145,11 +145,11 @@ tool(
 tool(
   'create_branch',
   'Add a branch to the graph. The description matters: new notes are matched against it. Inbox notes that now fit are moved in.',
-  { name: z.string(), description: z.string(), parent: z.string().optional().describe('Parent branch name or id') },
+  { name: z.string(), description: z.string(), parent: z.string().optional().describe('Parent branch name or id'), path: z.string().optional().describe('A folder on disk this branch is about') },
   async (a) => {
     const parentId = a.parent ? findBranch(db, a.parent)?.id : null;
     if (a.parent && !parentId) throw new Error(`No branch "${a.parent}"`);
-    const b = await createBranch(db, { name: a.name, description: a.description, parentId });
+    const b = await createBranch(db, { name: a.name, description: a.description, parentId, path: a.path });
     const { rerouteInbox } = await import('../core/router');
     const moved = rerouteInbox(db);
     return `Created branch [${b.id}] ${branchPath(db, b.id)}${moved ? `; moved ${moved} Inbox notes into the graph` : ''}`;
@@ -158,14 +158,14 @@ tool(
 
 tool(
   'update_branch',
-  'Rename, re-describe or re-parent a branch.',
-  { branch: z.string(), name: z.string().optional(), description: z.string().optional(), parent: z.string().optional().describe('New parent; "root" for top level') },
+  'Rename, re-describe, re-parent a branch, or set the folder it points at.',
+  { branch: z.string(), name: z.string().optional(), description: z.string().optional(), parent: z.string().optional().describe('New parent; "root" for top level'), path: z.string().optional().describe('Folder on disk; "" to clear') },
   async (a) => {
     const b = findBranch(db, a.branch);
     if (!b) throw new Error(`No branch "${a.branch}"`);
     let parentId: number | null | undefined;
     if (a.parent) parentId = a.parent === 'root' ? null : (findBranch(db, a.parent)?.id ?? (() => { throw new Error(`No branch "${a.parent}"`); })());
-    const u = await updateBranch(db, b.id, { name: a.name, description: a.description, parentId });
+    const u = await updateBranch(db, b.id, { name: a.name, description: a.description, parentId, path: a.path === undefined ? undefined : a.path || null });
     return `Updated [${u.id}] ${branchPath(db, u.id)}`;
   },
 );

@@ -1,16 +1,40 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { api, ago, Branch, Note, Project, useLive } from './api';
+import { api, ago, Branch, bridge, Note, Project, useLive } from './api';
+import { linkifyPaths, protectPaths } from './pathLinks';
 import { guessBranchName } from './branchName';
 
 export { guessBranchName };
 
 marked.setOptions({ gfm: true, breaks: true });
 
-export function Markdown({ text, className = '' }: { text: string; className?: string }) {
-  const html = useMemo(() => DOMPurify.sanitize(marked.parse(text || '') as string), [text]);
-  return <div className={`md ${className}`} dangerouslySetInnerHTML={{ __html: html }} />;
+/**
+ * Markdown with clickable file/folder paths. `baseDir` (e.g. the branch's folder) also makes
+ * relative paths like PDFs/notes.pdf clickable.
+ */
+export function Markdown({ text, className = '', baseDir }: { text: string; className?: string; baseDir?: string | null }) {
+  const html = useMemo(() => linkifyPaths(DOMPurify.sanitize(marked.parse(protectPaths(text || '')) as string), baseDir), [text, baseDir]);
+  const toast = useToast();
+  return (
+    <div
+      className={`md ${className}`}
+      onClick={(e) => {
+        const link = (e.target as HTMLElement).closest('a[data-path]') as HTMLAnchorElement | null;
+        if (!link) return;
+        e.preventDefault();
+        e.stopPropagation();
+        void openFolderOrFile(link.dataset.path!, toast);
+      }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
+/** Opens a file or folder with Windows; says so when it isn't there. */
+export async function openFolderOrFile(p: string, toast: (m: ReactNode, tone?: 'ok' | 'err') => void) {
+  const err = (await bridge.sys('openPath', p)) as string;
+  if (err) toast(`Couldn't open ${p}: ${err}`, 'err');
 }
 
 // ---------- toasts ----------
@@ -247,6 +271,7 @@ export function ProjectSelect({
 
 export function NoteModal({ id, onClose }: { id: number; onClose: () => void }) {
   const [note] = useLive(() => api.getNote(id), [id]);
+  const branches = useBranches();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const run = useAction();
@@ -267,7 +292,7 @@ export function NoteModal({ id, onClose }: { id: number; onClose: () => void }) 
       {editing ? (
         <textarea className="input ruled serif min-h-64 text-[15px]" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
       ) : (
-        <Markdown text={note.body} className="min-h-24" />
+        <Markdown text={note.body} className="min-h-24" baseDir={branches.find((b) => b.id === note.branch_id)?.path} />
       )}
       <div className="mt-4 flex gap-2">
         {editing ? (
